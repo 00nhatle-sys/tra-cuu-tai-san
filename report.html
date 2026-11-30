@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Biên bản kiểm kê — Tra cứu tài sản</title>
+<link rel="stylesheet" href="assets/css/style.css">
+<style>
+  /* Trang này in khổ A4 NGANG (ghi đè @page dọc mặc định của trang Tạo tem) */
+  @page { size: A4 landscape; margin: 11mm; }
+</style>
+</head>
+<body data-page="report">
+<header class="site">
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
+</header>
+<nav class="main-nav">
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="report.html" data-nav="report"><i data-icon="clipboard-list"></i>Biên bản</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
+</nav>
+<main>
+  <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
+
+  <h1 class="page no-print"><i data-icon="clipboard-list"></i>Biên bản kiểm kê</h1>
+  <div id="report-gate"></div>
+
+  <div id="report-tool" style="display:none">
+    <section class="card no-print">
+      <h2 class="sec"><i data-icon="settings-2"></i>Thiết lập biên bản (Biểu 01/KKTT)</h2>
+      <label class="f">Bộ phận sử dụng — chọn 1 hoặc nhiều bộ phận để gộp vào 1 biên bản</label>
+      <div class="dept-checks" id="rp-depts"></div>
+      <div class="btn-row">
+        <button type="button" class="btn secondary small" id="rp-all">Chọn tất cả</button>
+        <button type="button" class="btn secondary small" id="rp-none">Bỏ chọn hết</button>
+      </div>
+      <div class="form-grid">
+        <div><label class="f" for="rp-year">Năm kiểm kê (thời điểm 0h ngày 01/01)</label><input type="number" id="rp-year" min="2020" max="2100"></div>
+        <div><label class="f" for="rp-date">Ngày kiểm kê</label><input type="date" id="rp-date"></div>
+        <div><label class="f" for="rp-group">TSCĐ thuộc nhóm</label><input type="text" id="rp-group" placeholder="Để trống nếu không chia nhóm" autocomplete="off"></div>
+        <div><label class="f" for="rp-unit">Đơn vị tính (cột F)</label><input type="text" id="rp-unit" value="Cái" autocomplete="off"></div>
+      </div>
+      <label class="f" for="rp-board">Ban kiểm kê gồm (mỗi người 1 dòng — đã gợi ý từ danh mục Người kiểm kê, sửa tùy ý)</label>
+      <textarea id="rp-board" rows="3" placeholder="Ông/Bà ... — Trưởng ban"></textarea>
+      <label class="f"><input type="checkbox" id="rp-exclude" checked style="width:auto"> Bỏ tài sản "Đã thanh lý" khỏi biên bản</label>
+      <label class="f"><input type="checkbox" id="rp-only-counted" style="width:auto"> Chỉ in tài sản đã xác nhận kiểm kê (có Ngày kiểm kê)</label>
+      <div class="btn-row">
+        <button type="button" class="btn" id="btn-build"><i data-icon="clipboard-list"></i>Tạo biên bản</button>
+        <button type="button" class="btn secondary" id="btn-print" disabled><i data-icon="printer"></i>In biên bản</button>
+      </div>
+      <p id="report-msg" class="msg"></p>
+      <p id="report-summary" class="small muted"></p>
+      <p class="small muted">Cách điền tự động: cột 1 (Theo sổ sách) = 1, cột 3 = 1; cột 4 (Theo kiểm kê) = 1 nếu tài sản đã có Ngày kiểm kê, chưa có thì 0 và cột 6 (Thiếu) = 1. Cột D và E đều lấy Tình trạng của tài sản. Cột 2 (Phát sinh sau KK) và cột 5 (Thừa) để trống để ghi tay khi cần.</p>
+    </section>
+
+    <div id="report-doc-wrap" style="display:none">
+      <div id="report-scroll">
+        <div id="report-doc"></div>
+      </div>
+    </div>
+  </div>
+</main>
+<footer class="site">Biên bản lập theo Biểu 01/KKTT — số liệu lấy trực tiếp từ Google Sheet tại thời điểm tạo.</footer>
+
+<script src="config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var meta = null;
+  var lastItems = null;
+  var builtDepts = [];
+
+  function deptNames() {
+    return (meta && meta.facets && meta.facets.bophan) || [];
+  }
+
+  function renderDeptChecks() {
+    var box = $('rp-depts');
+    box.innerHTML = '';
+    var names = deptNames();
+    if (!names.length) {
+      box.innerHTML = '<span class="small muted">Chưa có bộ phận nào trong dữ liệu.</span>';
+      return;
+    }
+    names.forEach(function (name) {
+      var lab = document.createElement('label');
+      lab.className = 'dept-chip';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = name;
+      cb.checked = true;
+      lab.appendChild(cb);
+      lab.appendChild(document.createTextNode(' ' + name));
+      box.appendChild(lab);
+    });
+  }
+
+  function selectedDepts() {
+    var out = [];
+    document.querySelectorAll('#rp-depts input[type="checkbox"]').forEach(function (cb) {
+      if (cb.checked) out.push(cb.value);
+    });
+    return out;
+  }
+
+  function parseDateInput(v) {
+    if (!v) return null;
+    var p = v.split('-');
+    if (p.length !== 3) return null;
+    return { d: +p[2], m: +p[1], y: +p[0], full: p[2] + '/' + p[1] + '/' + p[0] };
+  }
+
+  function renderDoc() {
+    if (!lastItems) return;
+    var year = parseInt($('rp-year').value, 10) || new Date().getFullYear();
+    var dt = parseDateInput($('rp-date').value);
+    var unit = ($('rp-unit').value || '').trim() || 'Cái';
+    var group = $('rp-group').value.trim();
+    var excludeLiq = $('rp-exclude').checked;
+    var onlyCounted = $('rp-only-counted').checked;
+    var multi = builtDepts.length > 1;
+
+    var byDept = {};
+    builtDepts.forEach(function (d) { byDept[d] = []; });
+    lastItems.forEach(function (it) { if (byDept[it.bophan]) byDept[it.bophan].push(it); });
+
+    var rows = '', stt = 0, counted = 0, missing = 0;
+    builtDepts.forEach(function (d) {
+      var list = byDept[d].filter(function (it) {
+        if (excludeLiq && it.tinhtrang === 'Đã thanh lý') return false;
+        if (onlyCounted && !it.ngaykk) return false;
+        return true;
+      });
+      if (!list.length) return;
+      if (multi) rows += '<tr class="bb-group"><td colspan="13">Bộ phận sử dụng: ' + TS.esc(d) + '</td></tr>';
+      list.forEach(function (it) {
+        stt++;
+        var ok = !!it.ngaykk;
+        if (ok) counted++; else missing++;
+        rows += '<tr>' +
+          '<td class="c">' + stt + '</td>' +
+          '<td>' + TS.esc(it.ten) + '<div class="bb-ma">Mã: ' + TS.esc(it.ma) + '</div></td>' +
+          '<td class="c">' + TS.esc(it.sothe) + '</td>' +
+          '<td>' + TS.esc(it.tinhtrang) + '</td>' +
+          '<td>' + TS.esc(it.tinhtrang) + '</td>' +
+          '<td class="c">' + TS.esc(unit) + '</td>' +
+          '<td class="c">1</td><td class="c"></td><td class="c">1</td>' +
+          '<td class="c">' + (ok ? '1' : '0') + '</td>' +
+          '<td class="c"></td>' +
+          '<td class="c">' + (ok ? '' : '1') + '</td>' +
+          '<td>' + TS.esc(it.ghichu) + '</td></tr>';
+      });
+    });
+
+    var boardLines = $('rp-board').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    while (boardLines.length < 2) boardLines.push('');
+    var boardHtml = boardLines.map(function (l) {
+      return '<div class="bb-board-line">' + (l ? TS.esc(l) : '&nbsp;') + '</div>';
+    }).join('');
+
+    var unitName = (meta && meta.config && meta.config.TenDonVi) || '';
+    $('report-doc').innerHTML =
+      '<div class="bb-head"><div class="bb-unit-l"><b>Đơn vị kiểm kê</b><span>' + TS.esc(unitName) + '</span></div>' +
+      '<div><b>Biểu 01/KKTT</b></div></div>' +
+      '<h1 class="bb-title">BIÊN BẢN KIỂM KÊ THỰC TẾ TÀI SẢN CỐ ĐỊNH</h1>' +
+      '<p class="bb-sub">TSCĐ thuộc nhóm: ' + (group ? TS.esc(group) : '<span class="bb-dots">............................................</span>') + '</p>' +
+      '<p class="bb-sub">có đến thời điểm 0h ngày 01 tháng 01 năm ' + year + '</p>' +
+      '<div class="bb-board"><span class="bb-board-label">Ban kiểm kê gồm:</span><div class="bb-board-lines">' + boardHtml + '</div></div>' +
+      '<table class="bb-tbl"><thead>' +
+      '<tr><th rowspan="3" style="width:3.5%">Số<br>thứ tự</th>' +
+      '<th rowspan="3" style="width:21%">Tên TSCĐ<br>và ký hiệu</th>' +
+      '<th rowspan="3" style="width:8.5%">Số thẻ<br>TSCĐ</th>' +
+      '<th rowspan="3" style="width:10%">Hiện trạng<br>sử dụng<br>TSCĐ</th>' +
+      '<th rowspan="3" style="width:10%">Hiện trạng<br>quản lý<br>TSCĐ</th>' +
+      '<th rowspan="3" style="width:5%">Đơn<br>vị<br>tính</th>' +
+      '<th colspan="4">Số lượng</th><th colspan="2">Chênh lệch</th>' +
+      '<th rowspan="3" style="width:7%">Ghi<br>chú</th></tr>' +
+      '<tr><th colspan="3">Theo sổ sách</th>' +
+      '<th rowspan="2" style="width:6%">Theo<br>kiểm<br>kê</th>' +
+      '<th rowspan="2" style="width:4.5%">Thừa</th>' +
+      '<th rowspan="2" style="width:4.5%">Thiếu</th></tr>' +
+      '<tr><th style="width:8%">Tại thời điểm<br>kiểm kê<br>ngày ' + (dt ? dt.full : '............') + '</th>' +
+      '<th style="width:6%">Phát sinh<br>sau KK</th>' +
+      '<th style="width:7%">Đến ngày<br>31/12/' + (year - 1) + '</th></tr>' +
+      '<tr class="bb-letters"><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td><td>F</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>' +
+      '</thead><tbody>' +
+      (rows || '<tr><td colspan="13" class="c">Không có tài sản nào phù hợp lựa chọn.</td></tr>') +
+      '</tbody></table>' +
+      '<div class="bb-sign"><p><i>Ngày ' + (dt ? dt.d : '...') + ' tháng ' + (dt ? dt.m : '....') + ' năm ' + (dt ? dt.y : '....') + '</i></p>' +
+      '<p><b>Ban kiểm kê ký xác nhận</b></p></div>';
+
+    $('report-doc-wrap').style.display = '';
+    $('btn-print').disabled = stt === 0;
+    $('report-summary').textContent = stt
+      ? 'Tổng: ' + stt + ' tài sản · Đã có ngày kiểm kê: ' + counted + ' · Chưa kiểm kê (Thiếu): ' + missing + '. Kiểm tra bản xem trước bên dưới rồi bấm "In biên bản" (khổ A4 ngang).'
+      : 'Không có tài sản nào phù hợp — thử bỏ bớt điều kiện lọc hoặc chọn thêm bộ phận.';
+  }
+
+  async function build() {
+    var depts = selectedDepts();
+    var msg = $('report-msg');
+    if (!depts.length) {
+      msg.textContent = 'Chọn ít nhất 1 bộ phận.';
+      msg.className = 'msg err';
+      return;
+    }
+    var btn = $('btn-build');
+    TS.btnBusy(btn, true);
+    TS.loading.setMsg('Đang tải danh sách tài sản...');
+    try {
+      var res = await TSApi.apiPost('inventoryReport', { bophans: depts });
+      if (!res.ok) throw new Error(res.message || res.error);
+      lastItems = res.items || [];
+      builtDepts = depts;
+      msg.textContent = '';
+      msg.className = 'msg';
+      renderDoc();
+    } catch (e) {
+      msg.textContent = 'Lỗi: ' + e.message;
+      msg.className = 'msg err';
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', async function () {
+    var u = TS.auth.currentUser();
+    if (!u) {
+      $('report-gate').innerHTML = '<div class="card gate"><div class="gate-ic">' + TS.icon('lock', 30) + '</div>' +
+        '<b>Biên bản kiểm kê cần đăng nhập</b><p>Đăng nhập để lập và in Biên bản kiểm kê thực tế TSCĐ (Biểu 01/KKTT) từ dữ liệu tài sản.</p>' +
+        '<div class="btn-row" style="justify-content:center"><a class="btn" href="' + TS.esc(TS.auth.loginUrl('report.html')) + '">' + TS.icon('log-in', 18) + 'Đăng nhập</a></div></div>';
+      return;
+    }
+    $('report-tool').style.display = '';
+
+    var now = new Date();
+    $('rp-year').value = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
+    var pad = function (n) { return String(n).padStart(2, '0'); };
+    $('rp-date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+    try { meta = await TS.loadMeta(); } catch (e) { meta = null; }
+    renderDeptChecks();
+
+    // Gợi ý Ban kiểm kê từ danh mục Người kiểm kê
+    try {
+      var cats = await TSApi.apiPost('getCatalogs', {});
+      if (cats.ok && cats.nguoikk && !$('rp-board').value) {
+        $('rp-board').value = cats.nguoikk.filter(function (c) { return c.active; }).map(function (c) { return c.name; }).join('\n');
+      }
+    } catch (e) {}
+
+    $('rp-all').addEventListener('click', function () {
+      document.querySelectorAll('#rp-depts input[type="checkbox"]').forEach(function (cb) { cb.checked = true; });
+    });
+    $('rp-none').addEventListener('click', function () {
+      document.querySelectorAll('#rp-depts input[type="checkbox"]').forEach(function (cb) { cb.checked = false; });
+    });
+    $('btn-build').addEventListener('click', build);
+    $('btn-print').addEventListener('click', function () { window.print(); });
+    ['rp-year', 'rp-date', 'rp-group', 'rp-unit', 'rp-board'].forEach(function (id) {
+      $(id).addEventListener('input', renderDoc);
+    });
+    ['rp-exclude', 'rp-only-counted'].forEach(function (id) {
+      $(id).addEventListener('change', renderDoc);
+    });
+  });
+})();
+</script>
+</body>
+</html>

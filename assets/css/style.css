@@ -350,3 +350,45 @@ table.tbl thead th { color: var(--muted); font-weight: 600; font-size: 13.5px; t
   body[data-page="asset"] main { padding-top: 12px; }
 }
 footer.site { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 10px 26px; }
+
+/* ===== Biên bản kiểm kê (Biểu 01/KKTT) ===== */
+input[type="date"] {
+  width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid var(--border);
+  border-radius: 10px; background: #fbfdff; color: var(--text); font-family: inherit;
+}
+.dept-checks { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 10px; }
+.dept-chip {
+  display: inline-flex; align-items: center; gap: 7px; border: 1px solid var(--border);
+  background: #fbfdff; border-radius: 999px; padding: 7px 13px; font-size: 15px; cursor: pointer;
+}
+.dept-chip input { width: auto; }
+.dept-chip:has(input:checked) { background: var(--primary-soft); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+#report-scroll { overflow-x: auto; }
+#report-doc {
+  background: #fff; color: #000; font-family: "Times New Roman", Times, serif;
+  border: 1px solid var(--border); border-radius: 6px; padding: 22px 20px; min-width: 1020px;
+}
+.bb-head { display: flex; justify-content: space-between; align-items: flex-start; font-size: 13.5px; }
+.bb-unit-l b { display: block; }
+.bb-unit-l span { font-size: 14.5px; }
+.bb-title { text-align: center; font-size: 17px; margin: 14px 0 2px; }
+.bb-sub { text-align: center; font-size: 13.5px; margin: 1px 0; }
+.bb-board { display: flex; gap: 10px; margin: 10px 0; font-size: 13.5px; }
+.bb-board-label { white-space: nowrap; }
+.bb-board-lines { flex: 1; }
+.bb-board-line { border-bottom: 1px dotted #555; min-height: 19px; padding: 0 2px; }
+.bb-tbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.bb-tbl th, .bb-tbl td { border: 1px solid #000; padding: 3px 4px; vertical-align: top; }
+.bb-tbl thead th { text-align: center; vertical-align: middle; }
+.bb-tbl td.c, .bb-tbl .bb-letters td { text-align: center; }
+.bb-tbl .bb-letters td { font-weight: bold; }
+.bb-tbl tr.bb-group td { font-weight: bold; background: #eee; }
+.bb-ma { font-size: 11.5px; }
+.bb-sign { width: 42%; margin: 14px 0 0 auto; text-align: center; font-size: 13.5px; }
+@media print {
+  body[data-page="report"] footer.site { display: none !important; }
+  body[data-page="report"] #report-scroll { overflow: visible; }
+  body[data-page="report"] #report-doc { border: none; border-radius: 0; padding: 0; min-width: 0; }
+  body[data-page="report"] .bb-tbl tr { page-break-inside: avoid; }
+  body[data-page="report"] .bb-sign { page-break-inside: avoid; }
+}
