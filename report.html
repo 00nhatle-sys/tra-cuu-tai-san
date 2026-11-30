@@ -7,7 +7,7 @@
 <link rel="stylesheet" href="assets/css/style.css">
 <style>
   /* Trang này in khổ A4 NGANG (ghi đè @page dọc mặc định của trang Tạo tem) */
-  @page { size: A4 landscape; margin: 11mm; }
+  @page { size: A4 landscape; margin: 10mm; }
 </style>
 </head>
 <body data-page="report">
@@ -34,13 +34,39 @@
 
   <div id="report-tool" style="display:none">
     <section class="card no-print">
-      <h2 class="sec"><i data-icon="settings-2"></i>Thiết lập biên bản (Biểu 01/KKTT)</h2>
-      <label class="f">Bộ phận sử dụng — chọn 1 hoặc nhiều bộ phận để gộp vào 1 biên bản</label>
+      <h2 class="sec"><i data-icon="building-2"></i>Bước 1 — Chọn bộ phận, tải danh sách</h2>
       <div class="dept-checks" id="rp-depts"></div>
       <div class="btn-row">
-        <button type="button" class="btn secondary small" id="rp-all">Chọn tất cả</button>
-        <button type="button" class="btn secondary small" id="rp-none">Bỏ chọn hết</button>
+        <button type="button" class="btn" id="btn-load"><i data-icon="refresh-cw"></i>Tải danh sách tài sản</button>
+        <button type="button" class="btn secondary small" id="rp-all">Chọn tất cả bộ phận</button>
+        <button type="button" class="btn secondary small" id="rp-none">Bỏ chọn bộ phận</button>
       </div>
+      <p id="load-msg" class="msg"></p>
+    </section>
+
+    <section class="card no-print" id="pick-card" style="display:none">
+      <h2 class="sec"><i data-icon="list"></i>Bước 2 — Lọc và tích chọn tài sản đưa vào biên bản</h2>
+      <div class="form-grid">
+        <div><label class="f" for="flt-q">Tìm theo tên / mã / số thẻ</label><input type="search" id="flt-q" placeholder="Nhập từ khóa..." autocomplete="off"></div>
+        <div><label class="f" for="flt-status">Tình trạng</label><select id="flt-status"><option value="">Tất cả tình trạng</option></select></div>
+        <div><label class="f" for="flt-kk">Trạng thái kiểm kê</label><select id="flt-kk"><option value="">Tất cả</option><option value="da">Đã kiểm kê (có Ngày kiểm kê)</option><option value="chua">Chưa kiểm kê</option></select></div>
+        <div><label class="f"><input type="checkbox" id="flt-noliq" checked style="width:auto"> Ẩn tài sản "Đã thanh lý"</label></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn secondary small" id="pick-all">Chọn tất cả đang hiện</button>
+        <button type="button" class="btn secondary small" id="pick-none">Bỏ chọn đang hiện</button>
+        <span class="small" id="pick-count"></span>
+      </div>
+      <div class="pick-wrap">
+        <table class="pick-tbl">
+          <thead><tr><th style="width:36px"></th><th>Mã tài sản</th><th>Tên tài sản</th><th>Số thẻ</th><th>Bộ phận</th><th>Tình trạng</th><th>Ngày KK</th></tr></thead>
+          <tbody id="pick-body"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="card no-print" id="setup-card" style="display:none">
+      <h2 class="sec"><i data-icon="settings-2"></i>Bước 3 — Thông tin biên bản và in</h2>
       <div class="form-grid">
         <div><label class="f" for="rp-year">Năm kiểm kê (thời điểm 0h ngày 01/01)</label><input type="number" id="rp-year" min="2020" max="2100"></div>
         <div><label class="f" for="rp-date">Ngày kiểm kê</label><input type="date" id="rp-date"></div>
@@ -49,15 +75,13 @@
       </div>
       <label class="f" for="rp-board">Ban kiểm kê gồm (mỗi người 1 dòng — đã gợi ý từ danh mục Người kiểm kê, sửa tùy ý)</label>
       <textarea id="rp-board" rows="3" placeholder="Ông/Bà ... — Trưởng ban"></textarea>
-      <label class="f"><input type="checkbox" id="rp-exclude" checked style="width:auto"> Bỏ tài sản "Đã thanh lý" khỏi biên bản</label>
-      <label class="f"><input type="checkbox" id="rp-only-counted" style="width:auto"> Chỉ in tài sản đã xác nhận kiểm kê (có Ngày kiểm kê)</label>
       <div class="btn-row">
         <button type="button" class="btn" id="btn-build"><i data-icon="clipboard-list"></i>Tạo biên bản</button>
         <button type="button" class="btn secondary" id="btn-print" disabled><i data-icon="printer"></i>In biên bản</button>
       </div>
       <p id="report-msg" class="msg"></p>
       <p id="report-summary" class="small muted"></p>
-      <p class="small muted">Cách điền tự động: cột 1 (Theo sổ sách) = 1, cột 3 = 1; cột 4 (Theo kiểm kê) = 1 nếu tài sản đã có Ngày kiểm kê, chưa có thì 0 và cột 6 (Thiếu) = 1. Cột D và E đều lấy Tình trạng của tài sản. Cột 2 (Phát sinh sau KK) và cột 5 (Thừa) để trống để ghi tay khi cần.</p>
+      <p class="small muted">Cách điền tự động: cột 1 (Theo sổ sách) = 1, cột 3 = 1; cột 4 (Theo kiểm kê) = 1 nếu tài sản đã có Ngày kiểm kê, chưa có thì 0 và cột 6 (Thiếu) = 1. Cột D và E đều lấy Tình trạng của tài sản. Cột 2 (Phát sinh sau KK) và cột 5 (Thừa) để trống để ghi tay khi cần. Bản in tự co vừa khổ A4 ngang.</p>
     </section>
 
     <div id="report-doc-wrap" style="display:none">
@@ -77,8 +101,15 @@
 (function () {
   var $ = function (id) { return document.getElementById(id); };
   var meta = null;
-  var lastItems = null;
-  var builtDepts = [];
+  var items = [];            // danh sách đã tải theo bộ phận
+  var selected = {};         // ma -> true nếu được chọn vào biên bản
+  var built = false;         // đã tạo biên bản ít nhất 1 lần
+
+  function foldStr(s) {
+    return String(s == null ? '' : s).toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd').replace(/Đ/g, 'd');
+  }
 
   function deptNames() {
     return (meta && meta.facets && meta.facets.bophan) || [];
@@ -113,6 +144,107 @@
     return out;
   }
 
+  /* ---------- Bước 2: lọc + chọn tài sản ---------- */
+
+  function visibleItems() {
+    var q = foldStr($('flt-q').value.trim());
+    var st = $('flt-status').value;
+    var kk = $('flt-kk').value;
+    var noliq = $('flt-noliq').checked;
+    return items.filter(function (it) {
+      if (noliq && it.tinhtrang === 'Đã thanh lý') return false;
+      if (st && it.tinhtrang !== st) return false;
+      if (kk === 'da' && !it.ngaykk) return false;
+      if (kk === 'chua' && it.ngaykk) return false;
+      if (q) {
+        var hay = foldStr(it.ma + ' ' + (it.ten || '') + ' ' + (it.sothe || ''));
+        if (hay.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function selectedCount() {
+    return items.filter(function (it) { return selected[it.ma]; }).length;
+  }
+
+  function renderPick() {
+    var vis = visibleItems();
+    var body = $('pick-body');
+    body.innerHTML = '';
+    if (!vis.length) {
+      body.innerHTML = '<tr><td colspan="7" class="muted">Không có tài sản nào khớp bộ lọc.</td></tr>';
+    }
+    vis.forEach(function (it) {
+      var tr = document.createElement('tr');
+      if (!selected[it.ma]) tr.className = 'off';
+      var cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = !!selected[it.ma];
+      cb.setAttribute('aria-label', 'Chọn tài sản ' + it.ma);
+      cb.addEventListener('change', function () {
+        if (cb.checked) selected[it.ma] = true; else delete selected[it.ma];
+        tr.className = cb.checked ? '' : 'off';
+        updatePickCount(vis.length);
+        if (built) renderDoc();
+      });
+      var td0 = document.createElement('td');
+      td0.appendChild(cb);
+      tr.appendChild(td0);
+      [it.ma, it.ten, it.sothe, it.bophan, it.tinhtrang, it.ngaykk].forEach(function (v, i) {
+        var td = document.createElement('td');
+        if (i === 0) td.className = 'ma';
+        td.textContent = v || '';
+        tr.appendChild(td);
+      });
+      body.appendChild(tr);
+    });
+    updatePickCount(vis.length);
+  }
+
+  function updatePickCount(visCount) {
+    if (typeof visCount !== 'number') visCount = visibleItems().length;
+    $('pick-count').textContent = 'Đã chọn ' + selectedCount() + ' tài sản · Đang hiện ' + visCount + ' / tổng ' + items.length + ' đã tải';
+  }
+
+  async function loadList() {
+    var depts = selectedDepts();
+    var msg = $('load-msg');
+    if (!depts.length) {
+      msg.textContent = 'Chọn ít nhất 1 bộ phận.';
+      msg.className = 'msg err';
+      return;
+    }
+    var btn = $('btn-load');
+    TS.btnBusy(btn, true);
+    TS.loading.setMsg('Đang tải danh sách tài sản...');
+    try {
+      var res = await TSApi.apiPost('inventoryReport', { bophans: depts });
+      if (!res.ok) throw new Error(res.message || res.error);
+      items = res.items || [];
+      selected = {};
+      items.forEach(function (it) {
+        if (it.tinhtrang !== 'Đã thanh lý') selected[it.ma] = true;
+      });
+      built = false;
+      $('report-doc-wrap').style.display = 'none';
+      $('btn-print').disabled = true;
+      $('report-summary').textContent = '';
+      $('pick-card').style.display = '';
+      $('setup-card').style.display = '';
+      msg.textContent = 'Đã tải ' + items.length + ' tài sản. Mặc định đã chọn tất cả (trừ tài sản Đã thanh lý).';
+      msg.className = 'msg ok';
+      renderPick();
+    } catch (e) {
+      msg.textContent = 'Lỗi: ' + e.message;
+      msg.className = 'msg err';
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  /* ---------- Bước 3: dựng biên bản ---------- */
+
   function parseDateInput(v) {
     if (!v) return null;
     var p = v.split('-');
@@ -121,29 +253,29 @@
   }
 
   function renderDoc() {
-    if (!lastItems) return;
+    var chosen = items.filter(function (it) { return selected[it.ma]; });
     var year = parseInt($('rp-year').value, 10) || new Date().getFullYear();
     var dt = parseDateInput($('rp-date').value);
     var unit = ($('rp-unit').value || '').trim() || 'Cái';
     var group = $('rp-group').value.trim();
-    var excludeLiq = $('rp-exclude').checked;
-    var onlyCounted = $('rp-only-counted').checked;
-    var multi = builtDepts.length > 1;
 
+    // Nhóm theo bộ phận, giữ thứ tự bộ phận như danh mục
+    var order = deptNames();
     var byDept = {};
-    builtDepts.forEach(function (d) { byDept[d] = []; });
-    lastItems.forEach(function (it) { if (byDept[it.bophan]) byDept[it.bophan].push(it); });
+    chosen.forEach(function (it) {
+      if (!byDept[it.bophan]) byDept[it.bophan] = [];
+      byDept[it.bophan].push(it);
+    });
+    var deptList = Object.keys(byDept).sort(function (a, b) {
+      var ia = order.indexOf(a), ib = order.indexOf(b);
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+    var multi = deptList.length > 1;
 
     var rows = '', stt = 0, counted = 0, missing = 0;
-    builtDepts.forEach(function (d) {
-      var list = byDept[d].filter(function (it) {
-        if (excludeLiq && it.tinhtrang === 'Đã thanh lý') return false;
-        if (onlyCounted && !it.ngaykk) return false;
-        return true;
-      });
-      if (!list.length) return;
+    deptList.forEach(function (d) {
       if (multi) rows += '<tr class="bb-group"><td colspan="13">Bộ phận sử dụng: ' + TS.esc(d) + '</td></tr>';
-      list.forEach(function (it) {
+      byDept[d].forEach(function (it) {
         stt++;
         var ok = !!it.ngaykk;
         if (ok) counted++; else missing++;
@@ -176,25 +308,28 @@
       '<p class="bb-sub">TSCĐ thuộc nhóm: ' + (group ? TS.esc(group) : '<span class="bb-dots">............................................</span>') + '</p>' +
       '<p class="bb-sub">có đến thời điểm 0h ngày 01 tháng 01 năm ' + year + '</p>' +
       '<div class="bb-board"><span class="bb-board-label">Ban kiểm kê gồm:</span><div class="bb-board-lines">' + boardHtml + '</div></div>' +
-      '<table class="bb-tbl"><thead>' +
-      '<tr><th rowspan="3" style="width:3.5%">Số<br>thứ tự</th>' +
-      '<th rowspan="3" style="width:21%">Tên TSCĐ<br>và ký hiệu</th>' +
-      '<th rowspan="3" style="width:8.5%">Số thẻ<br>TSCĐ</th>' +
-      '<th rowspan="3" style="width:10%">Hiện trạng<br>sử dụng<br>TSCĐ</th>' +
-      '<th rowspan="3" style="width:10%">Hiện trạng<br>quản lý<br>TSCĐ</th>' +
-      '<th rowspan="3" style="width:5%">Đơn<br>vị<br>tính</th>' +
+      '<table class="bb-tbl"><colgroup>' +
+      '<col style="width:3.5%"><col style="width:21%"><col style="width:8.5%"><col style="width:10%"><col style="width:10%"><col style="width:5%">' +
+      '<col style="width:8%"><col style="width:6%"><col style="width:7%"><col style="width:6%"><col style="width:4.5%"><col style="width:4.5%"><col style="width:6%">' +
+      '</colgroup><thead>' +
+      '<tr><th rowspan="3">Số<br>thứ tự</th>' +
+      '<th rowspan="3">Tên TSCĐ<br>và ký hiệu</th>' +
+      '<th rowspan="3">Số thẻ<br>TSCĐ</th>' +
+      '<th rowspan="3">Hiện trạng<br>sử dụng<br>TSCĐ</th>' +
+      '<th rowspan="3">Hiện trạng<br>quản lý<br>TSCĐ</th>' +
+      '<th rowspan="3">Đơn<br>vị<br>tính</th>' +
       '<th colspan="4">Số lượng</th><th colspan="2">Chênh lệch</th>' +
-      '<th rowspan="3" style="width:7%">Ghi<br>chú</th></tr>' +
+      '<th rowspan="3">Ghi<br>chú</th></tr>' +
       '<tr><th colspan="3">Theo sổ sách</th>' +
-      '<th rowspan="2" style="width:6%">Theo<br>kiểm<br>kê</th>' +
-      '<th rowspan="2" style="width:4.5%">Thừa</th>' +
-      '<th rowspan="2" style="width:4.5%">Thiếu</th></tr>' +
-      '<tr><th style="width:8%">Tại thời điểm<br>kiểm kê<br>ngày ' + (dt ? dt.full : '............') + '</th>' +
-      '<th style="width:6%">Phát sinh<br>sau KK</th>' +
-      '<th style="width:7%">Đến ngày<br>31/12/' + (year - 1) + '</th></tr>' +
+      '<th rowspan="2">Theo<br>kiểm<br>kê</th>' +
+      '<th rowspan="2">Thừa</th>' +
+      '<th rowspan="2">Thiếu</th></tr>' +
+      '<tr><th>Tại thời điểm<br>kiểm kê<br>ngày ' + (dt ? dt.full : '............') + '</th>' +
+      '<th>Phát sinh<br>sau KK</th>' +
+      '<th>Đến ngày<br>31/12/' + (year - 1) + '</th></tr>' +
       '<tr class="bb-letters"><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td><td>F</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td></tr>' +
       '</thead><tbody>' +
-      (rows || '<tr><td colspan="13" class="c">Không có tài sản nào phù hợp lựa chọn.</td></tr>') +
+      (rows || '<tr><td colspan="13" class="c">Chưa chọn tài sản nào — tích chọn ở Bước 2 rồi bấm Tạo biên bản.</td></tr>') +
       '</tbody></table>' +
       '<div class="bb-sign"><p><i>Ngày ' + (dt ? dt.d : '...') + ' tháng ' + (dt ? dt.m : '....') + ' năm ' + (dt ? dt.y : '....') + '</i></p>' +
       '<p><b>Ban kiểm kê ký xác nhận</b></p></div>';
@@ -202,35 +337,27 @@
     $('report-doc-wrap').style.display = '';
     $('btn-print').disabled = stt === 0;
     $('report-summary').textContent = stt
-      ? 'Tổng: ' + stt + ' tài sản · Đã có ngày kiểm kê: ' + counted + ' · Chưa kiểm kê (Thiếu): ' + missing + '. Kiểm tra bản xem trước bên dưới rồi bấm "In biên bản" (khổ A4 ngang).'
-      : 'Không có tài sản nào phù hợp — thử bỏ bớt điều kiện lọc hoặc chọn thêm bộ phận.';
+      ? 'Biên bản gồm ' + stt + ' tài sản đã chọn · Đã có ngày kiểm kê: ' + counted + ' · Chưa kiểm kê (Thiếu): ' + missing + '. Kiểm tra bản xem trước bên dưới rồi bấm "In biên bản" (khổ A4 ngang).'
+      : 'Chưa chọn tài sản nào.';
+    built = true;
   }
 
-  async function build() {
-    var depts = selectedDepts();
+  function build() {
     var msg = $('report-msg');
-    if (!depts.length) {
-      msg.textContent = 'Chọn ít nhất 1 bộ phận.';
+    if (!items.length) {
+      msg.textContent = 'Tải danh sách tài sản ở Bước 1 trước.';
       msg.className = 'msg err';
       return;
     }
-    var btn = $('btn-build');
-    TS.btnBusy(btn, true);
-    TS.loading.setMsg('Đang tải danh sách tài sản...');
-    try {
-      var res = await TSApi.apiPost('inventoryReport', { bophans: depts });
-      if (!res.ok) throw new Error(res.message || res.error);
-      lastItems = res.items || [];
-      builtDepts = depts;
-      msg.textContent = '';
-      msg.className = 'msg';
-      renderDoc();
-    } catch (e) {
-      msg.textContent = 'Lỗi: ' + e.message;
+    if (!selectedCount()) {
+      msg.textContent = 'Chưa chọn tài sản nào — tích chọn ở Bước 2.';
       msg.className = 'msg err';
-    } finally {
-      TS.btnBusy(btn, false);
+      return;
     }
+    msg.textContent = '';
+    msg.className = 'msg';
+    renderDoc();
+    $('report-doc-wrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
@@ -247,6 +374,13 @@
     $('rp-year').value = now.getMonth() >= 9 ? now.getFullYear() + 1 : now.getFullYear();
     var pad = function (n) { return String(n).padStart(2, '0'); };
     $('rp-date').value = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+
+    (TS.STATUSES || []).forEach(function (s) {
+      var op = document.createElement('option');
+      op.value = s;
+      op.textContent = s;
+      $('flt-status').appendChild(op);
+    });
 
     try { meta = await TS.loadMeta(); } catch (e) { meta = null; }
     renderDeptChecks();
@@ -265,14 +399,26 @@
     $('rp-none').addEventListener('click', function () {
       document.querySelectorAll('#rp-depts input[type="checkbox"]').forEach(function (cb) { cb.checked = false; });
     });
+    $('btn-load').addEventListener('click', loadList);
+    ['flt-q'].forEach(function (id) { $(id).addEventListener('input', renderPick); });
+    ['flt-status', 'flt-kk', 'flt-noliq'].forEach(function (id) { $(id).addEventListener('change', renderPick); });
+    $('pick-all').addEventListener('click', function () {
+      visibleItems().forEach(function (it) { selected[it.ma] = true; });
+      renderPick();
+      if (built) renderDoc();
+    });
+    $('pick-none').addEventListener('click', function () {
+      visibleItems().forEach(function (it) { delete selected[it.ma]; });
+      renderPick();
+      if (built) renderDoc();
+    });
     $('btn-build').addEventListener('click', build);
     $('btn-print').addEventListener('click', function () { window.print(); });
     ['rp-year', 'rp-date', 'rp-group', 'rp-unit', 'rp-board'].forEach(function (id) {
-      $(id).addEventListener('input', renderDoc);
+      $(id).addEventListener('input', function () { if (built) renderDoc(); });
     });
-    ['rp-exclude', 'rp-only-counted'].forEach(function (id) {
-      $(id).addEventListener('change', renderDoc);
-    });
+
+    loadList();
   });
 })();
 </script>

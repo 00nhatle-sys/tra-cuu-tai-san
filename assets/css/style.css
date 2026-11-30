@@ -392,3 +392,19 @@ input[type="date"] {
   body[data-page="report"] .bb-tbl tr { page-break-inside: avoid; }
   body[data-page="report"] .bb-sign { page-break-inside: avoid; }
 }
+
+/* Bảng chọn tài sản (trang Biên bản, bước 2) */
+.pick-wrap { overflow-x: auto; margin-top: 8px; }
+.pick-tbl { width: 100%; min-width: 780px; border-collapse: collapse; font-size: 14.5px; }
+.pick-tbl th, .pick-tbl td { text-align: left; padding: 7px 9px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.pick-tbl thead th { background: var(--primary-soft); color: var(--primary-dark); white-space: nowrap; }
+.pick-tbl td.ma { font-weight: 700; white-space: nowrap; }
+.pick-tbl input[type="checkbox"] { width: 17px; height: 17px; }
+.pick-tbl tr.off { opacity: .5; }
+/* Bảng biên bản: cố định bề rộng cột theo colgroup để in vừa khổ ngang */
+.bb-tbl { table-layout: fixed; }
+.bb-tbl td { word-wrap: break-word; }
+@media print {
+  body[data-page="report"] .bb-tbl { font-size: 11.5px; }
+  body[data-page="report"] .bb-tbl th, body[data-page="report"] .bb-tbl td { padding: 2.5px 3px; }
+}
