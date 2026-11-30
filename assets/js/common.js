@@ -87,9 +87,12 @@
   }
   /** Vẽ khu vực tài khoản trên header theo trạng thái đăng nhập. */
   function applyAuthUI() {
+    var u = currentUser();
+    // Tài khoản User không thấy tab Cài đặt (Admin và khách chưa đăng nhập vẫn thấy)
+    var navSettings = document.querySelector('nav.main-nav a[data-nav="settings"]');
+    if (navSettings) navSettings.style.display = (u && u.role !== 'admin') ? 'none' : '';
     var area = document.getElementById('user-area');
     if (!area) return;
-    var u = currentUser();
     if (u) {
       area.innerHTML =
         '<span class="user-chip">' + icon('user-round', 17) + '<span class="uname">' + esc(u.displayName || u.username) + '</span>' +
