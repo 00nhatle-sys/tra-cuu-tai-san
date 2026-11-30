@@ -90,7 +90,7 @@
     var u = currentUser();
     // Tài khoản User không thấy tab Cài đặt (Admin và khách chưa đăng nhập vẫn thấy)
     var navSettings = document.querySelector('nav.main-nav a[data-nav="settings"]');
-    if (navSettings) navSettings.style.display = (u && u.role !== 'admin') ? 'none' : '';
+    if (navSettings) navSettings.style.display = (u && u.role === 'admin') ? '' : 'none';
     var area = document.getElementById('user-area');
     if (!area) return;
     if (u) {
@@ -225,13 +225,17 @@
 
   /**
    * Chưa đăng nhập -> chuyển sang trang Đăng nhập (đăng nhập xong quay lại đúng trang).
-   * Ngoại lệ: trang chi tiết tài sản (đích quét QR trên tem — xem công khai, không kiểm kê),
-   * trang Đăng nhập và trang Cài đặt (cần cho tạo admin lần đầu / khôi phục mật khẩu).
+   * Trang Cài đặt chỉ dành cho admin đã đăng nhập: user thường bị đưa về trang Tài sản.
+   * Ngoại lệ công khai: trang chi tiết tài sản (đích quét QR trên tem — xem, không kiểm kê)
+   * và trang Đăng nhập (nơi tạo admin lần đầu / khôi phục mật khẩu admin bằng PIN).
    */
-  var PUBLIC_PAGES = { asset: true, login: true, settings: true };
+  var PUBLIC_PAGES = { asset: true, login: true };
   function authGuard() {
     var page = document.body.getAttribute('data-page') || '';
-    if (PUBLIC_PAGES[page] || currentUser()) return false;
+    if (PUBLIC_PAGES[page]) return false;
+    var u = currentUser();
+    if (u && (page !== 'settings' || u.role === 'admin')) return false;
+    if (u) { location.replace('index.html'); return true; }
     var here = (location.pathname.split('/').pop() || 'index.html') + location.search;
     location.replace('login.html?return=' + encodeURIComponent(here));
     return true;

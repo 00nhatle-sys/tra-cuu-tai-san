@@ -23,17 +23,47 @@
   <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
-  <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
+  <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Liên hệ quản trị viên để kiểm tra cấu hình.</div>
   <div class="login-wrap">
     <div class="card">
       <div class="login-head">
         <div class="gate-ic"><i data-icon="key-round" data-icon-size="30"></i></div>
         <h1 class="page" style="justify-content:center;margin-bottom:2px">Đăng nhập</h1>
-        <p class="small muted" style="margin:0">Đăng nhập để kiểm kê, sửa tài sản, nhập dữ liệu và tạo tem.<br>Chỉ tra cứu / quét QR xem thông tin thì không cần đăng nhập.</p>
+        <p class="small muted" style="margin:0">Đăng nhập để sử dụng các chức năng của hệ thống.<br>Riêng quét mã QR trên tem vẫn xem được thông tin tài sản không cần đăng nhập.</p>
       </div>
       <div id="login-box"></div>
     </div>
-    <p class="small muted" style="text-align:center">Quên mật khẩu? Tài khoản thường: nhờ admin đặt lại trong trang Cài đặt.<br>Tài khoản admin: dùng PIN quản trị để khôi phục trong trang <a href="settings.html">Cài đặt</a>.</p>
+    <div class="card" id="bootstrap-card" style="display:none">
+      <h2 class="sec"><i data-icon="shield-check"></i>Tạo tài khoản admin đầu tiên</h2>
+      <p class="small muted">Hệ thống chưa có tài khoản nào. Nhập PIN quản trị (tham số <b>PINQuanTri</b> trong sheet CAU_HINH) để tạo tài khoản admin đầu tiên.</p>
+      <label class="f" for="bs-pin">PIN quản trị</label>
+      <input type="password" id="bs-pin" autocomplete="off" placeholder="PIN trong sheet CAU_HINH">
+      <label class="f" for="bs-user">Tên đăng nhập</label>
+      <input type="text" id="bs-user" autocomplete="off" placeholder="Ví dụ: admin">
+      <label class="f" for="bs-name">Họ tên hiển thị</label>
+      <input type="text" id="bs-name" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn A">
+      <label class="f" for="bs-pass">Mật khẩu (tối thiểu 6 ký tự)</label>
+      <input type="password" id="bs-pass" autocomplete="new-password" placeholder="Đặt mật khẩu cho tài khoản admin">
+      <div class="btn-row">
+        <button id="btn-bootstrap" class="btn" type="button"><i data-icon="shield-check"></i>Tạo tài khoản admin</button>
+      </div>
+      <p id="bs-msg" class="msg"></p>
+    </div>
+    <div class="card" id="recover-card">
+      <h2 class="sec"><i data-icon="key-round"></i>Khôi phục mật khẩu admin bằng PIN</h2>
+      <p class="small muted">Quên mật khẩu tài khoản <b>admin</b>: nhập PIN quản trị (sheet CAU_HINH) để đặt mật khẩu mới. Tài khoản thường thì nhờ admin đặt lại trong trang Cài đặt.</p>
+      <label class="f" for="rc-pin">PIN quản trị</label>
+      <input type="password" id="rc-pin" autocomplete="off">
+      <label class="f" for="rc-user">Tên đăng nhập admin</label>
+      <input type="text" id="rc-user" autocomplete="off" placeholder="Ví dụ: admin">
+      <label class="f" for="rc-pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+      <input type="password" id="rc-pass" autocomplete="new-password">
+      <div class="btn-row">
+        <button id="btn-recover" class="btn" type="button"><i data-icon="key-round"></i>Đặt lại mật khẩu</button>
+      </div>
+      <p id="rc-msg" class="msg"></p>
+    </div>
+    <p class="small muted" style="text-align:center">Trang Cài đặt chỉ hiển thị với tài khoản admin sau khi đăng nhập.</p>
   </div>
 </main>
 <footer class="site">Web tra cứu tài sản — dữ liệu lưu trên Google Sheet.</footer>
@@ -101,7 +131,64 @@
     }
   }
 
-  document.addEventListener('DOMContentLoaded', render);
+  function setMsg(id, text, ok) {
+    var m = $(id); if (!m) return;
+    m.textContent = text;
+    m.className = 'msg' + (ok ? ' ok' : ' err');
+  }
+
+  /* Tạo admin đầu tiên (chỉ hiện khi hệ thống chưa có tài khoản) + khôi phục mật khẩu admin bằng PIN.
+     Hai việc này nằm ở trang Đăng nhập vì trang Cài đặt chỉ mở cho admin đã đăng nhập. */
+  async function initExtra() {
+    if (TS.auth.currentUser()) { $('recover-card').style.display = 'none'; return; }
+    $('btn-bootstrap').addEventListener('click', doBootstrap);
+    $('btn-recover').addEventListener('click', doRecover);
+    try {
+      var st = await TSApi.apiGet('authStatus');
+      if (st && st.ok && st.usersExist === false) $('bootstrap-card').style.display = '';
+    } catch (e) { /* bỏ qua: không hiện form tạo admin khi chưa chắc chắn */ }
+  }
+
+  async function doBootstrap() {
+    var btn = $('btn-bootstrap');
+    TS.btnBusy(btn, true);
+    try {
+      var res = await TSApi.apiPost('bootstrapAdmin', {
+        pin: $('bs-pin').value.trim(),
+        username: $('bs-user').value.trim(),
+        displayName: $('bs-name').value.trim(),
+        password: $('bs-pass').value
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      TS.auth.setSession(res.token, res.user);
+      setMsg('bs-msg', 'Đã tạo tài khoản admin và đăng nhập. Đang chuyển trang...', true);
+      setTimeout(function () { location.href = returnTarget(); }, 900);
+    } catch (e) {
+      setMsg('bs-msg', e.message, false);
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  async function doRecover() {
+    var btn = $('btn-recover');
+    TS.btnBusy(btn, true);
+    try {
+      var res = await TSApi.apiPost('resetPasswordWithPin', {
+        pin: $('rc-pin').value.trim(),
+        username: $('rc-user').value.trim(),
+        newPassword: $('rc-pass').value
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      setMsg('rc-msg', 'Đã đặt lại mật khẩu cho tài khoản admin "' + $('rc-user').value.trim() + '". Đăng nhập bằng mật khẩu mới ở trên.', true);
+      $('rc-pin').value = ''; $('rc-pass').value = '';
+    } catch (e) {
+      setMsg('rc-msg', e.message, false);
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () { render(); initExtra(); });
 })();
 </script>
 </body>
