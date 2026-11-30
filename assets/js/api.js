@@ -18,19 +18,32 @@
     } catch (e) { /* bỏ qua */ }
   }
 
+  function sessionToken() {
+    try { return sessionStorage.getItem('ts_token') || ''; } catch (e) { return ''; }
+  }
+
   async function request(url, options) {
+    var loading = window.TS && window.TS.loading;
+    if (loading) loading.begin();
     var res;
     try {
       res = await fetch(url, options);
     } catch (e) {
+      if (loading) loading.end();
       throw new Error('Không kết nối được tới máy chủ dữ liệu. Kiểm tra mạng và thử lại.');
     }
     var text = await res.text();
+    if (loading) loading.end();
     var data;
     try {
       data = JSON.parse(text);
     } catch (e) {
       throw new Error('Máy chủ dữ liệu trả về dữ liệu không hợp lệ. Kiểm tra lại URL Apps Script trong trang Cài đặt (phải là URL Web App /exec và đã deploy dạng Anyone).');
+    }
+    // Phiên hết hạn: xoá phiên phía trình duyệt để giao diện chuyển về trạng thái chưa đăng nhập
+    if (data && data.error === 'SESSION_EXPIRED' && window.TS && window.TS.auth) {
+      window.TS.auth.clearSession();
+      window.TS.auth.applyUI();
     }
     return data;
   }
@@ -48,6 +61,11 @@
   async function apiPost(action, body) {
     if (!hasApi()) throw new Error('Chưa cấu hình URL Apps Script. Vào trang Cài đặt để nhập URL Web App.');
     var payload = Object.assign({ action: action }, body || {});
+    // Tự đính kèm token đăng nhập (nếu có) cho mọi thao tác ghi
+    if (payload.token === undefined) {
+      var t = sessionToken();
+      if (t) payload.token = t;
+    }
     // text/plain để tránh CORS preflight với Apps Script
     return request(apiUrl(), {
       method: 'POST',

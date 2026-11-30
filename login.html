@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Đăng nhập — Tra cứu tài sản</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="login">
+<header class="site">
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
+</header>
+<nav class="main-nav">
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
+</nav>
+<main>
+  <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
+  <div class="login-wrap">
+    <div class="card">
+      <div class="login-head">
+        <div class="gate-ic"><i data-icon="key-round" data-icon-size="30"></i></div>
+        <h1 class="page" style="justify-content:center;margin-bottom:2px">Đăng nhập</h1>
+        <p class="small muted" style="margin:0">Đăng nhập để kiểm kê, sửa tài sản, nhập dữ liệu và tạo tem.<br>Chỉ tra cứu / quét QR xem thông tin thì không cần đăng nhập.</p>
+      </div>
+      <div id="login-box"></div>
+    </div>
+    <p class="small muted" style="text-align:center">Quên mật khẩu? Tài khoản thường: nhờ admin đặt lại trong trang Cài đặt.<br>Tài khoản admin: dùng PIN quản trị để khôi phục trong trang <a href="settings.html">Cài đặt</a>.</p>
+  </div>
+</main>
+<footer class="site">Web tra cứu tài sản — dữ liệu lưu trên Google Sheet.</footer>
+
+<script src="config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+
+  function returnTarget() {
+    var ret = new URLSearchParams(location.search).get('return') || 'index.html';
+    // Chỉ chấp nhận đường dẫn nội bộ tương đối
+    if (ret.indexOf('://') !== -1 || ret.indexOf('//') === 0 || ret.indexOf('\\') !== -1) ret = 'index.html';
+    return ret;
+  }
+
+  function render() {
+    var box = $('login-box');
+    var u = TS.auth.currentUser();
+    if (u) {
+      box.innerHTML =
+        '<p style="text-align:center">Bạn đang đăng nhập bằng tài khoản <b>' + TS.esc(u.displayName || u.username) + '</b> ' +
+        '<span class="badge ' + (u.role === 'admin' ? 'st-warn' : 'st-gray') + '">' + (u.role === 'admin' ? 'Admin' : 'User') + '</span></p>' +
+        '<div class="btn-row" style="justify-content:center">' +
+          '<a class="btn" href="' + TS.esc(returnTarget()) + '">Tiếp tục làm việc</a>' +
+          '<button type="button" class="btn secondary" id="btn-logout2">' + TS.icon('log-out', 17) + 'Đăng xuất</button>' +
+        '</div>';
+      $('btn-logout2').addEventListener('click', function () { TS.auth.logout(); });
+      return;
+    }
+    box.innerHTML =
+      '<form id="login-form">' +
+        '<label class="f" for="lg-user">Tên đăng nhập</label>' +
+        '<input type="text" id="lg-user" autocomplete="username" placeholder="Ví dụ: admin">' +
+        '<label class="f" for="lg-pass">Mật khẩu</label>' +
+        '<input type="password" id="lg-pass" autocomplete="current-password" placeholder="Mật khẩu của bạn">' +
+        '<div class="btn-row"><button type="submit" class="btn" id="btn-login" style="flex:1">' + TS.icon('log-in', 18) + 'Đăng nhập</button></div>' +
+        '<p id="login-msg" class="msg"></p>' +
+      '</form>';
+    $('login-form').addEventListener('submit', doLogin);
+    $('lg-user').focus();
+  }
+
+  async function doLogin(ev) {
+    ev.preventDefault();
+    var msg = $('login-msg');
+    msg.className = 'msg'; msg.textContent = '';
+    var username = $('lg-user').value.trim();
+    var password = $('lg-pass').value;
+    if (!username || !password) { msg.textContent = 'Nhập tên đăng nhập và mật khẩu.'; msg.classList.add('err'); return; }
+    var btn = $('btn-login');
+    TS.btnBusy(btn, true);
+    TS.loading.setMsg('Đang đăng nhập...');
+    try {
+      var res = await TSApi.apiPost('login', { username: username, password: password });
+      if (!res.ok) throw new Error(res.message || res.error || 'Đăng nhập thất bại');
+      TS.auth.setSession(res.token, res.user);
+      location.href = returnTarget();
+    } catch (e) {
+      msg.textContent = e.message; msg.classList.add('err');
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', render);
+})();
+</script>
+</body>
+</html>

@@ -8,20 +8,25 @@
 </head>
 <body data-page="labels">
 <header class="site">
-  <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
-  <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
 </header>
 <nav class="main-nav">
-  <a href="index.html" data-nav="search">Tra cứu</a>
-  <a href="scan.html" data-nav="scan">Quét QR</a>
-  <a href="labels.html" data-nav="labels">Tạo tem</a>
-  <a href="settings.html" data-nav="settings">Cài đặt</a>
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
   <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
 
-  <div class="no-print">
-    <h1 class="page">Tạo tem dán tài sản</h1>
+  <div id="labels-gate"></div>
+  <div class="no-print" id="labels-tool">
+    <h1 class="page"><i data-icon="tag"></i>Tạo tem dán tài sản</h1>
     <div class="labels-grid">
 
     <div class="card pick-card">
@@ -69,7 +74,7 @@
         <button id="btn-mark" class="btn secondary" type="button">Đánh dấu đã in</button>
       </div>
       <p id="print-msg" class="msg"></p>
-      <p class="small muted">Sau khi in xong, bấm "Đánh dấu đã in" để cập nhật trạng thái tem vào Google Sheet (cần PIN quản trị). Khi in, chọn khổ giấy A4 và tỉ lệ 100% / Actual size, không chọn "Vừa trang".</p>
+      <p class="small muted">Sau khi in xong, bấm "Đánh dấu đã in" để cập nhật trạng thái tem vào Google Sheet. Khi in, chọn khổ giấy A4 và tỉ lệ 100% / Actual size, không chọn "Vừa trang".</p>
     </div>
     </div>
   </div>
@@ -80,6 +85,7 @@
 
 <script src="config.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="assets/js/qrcode.min.js"></script>
 <script>
@@ -232,6 +238,14 @@
 
   /* ---------- events ---------- */
   document.addEventListener('DOMContentLoaded', async function () {
+    // Tạo tem cần đăng nhập (user hoặc admin)
+    if (!TS.auth.currentUser()) {
+      $('labels-tool').style.display = 'none';
+      $('labels-gate').innerHTML = '<div class="card gate"><div class="gate-ic">' + TS.icon('tag', 30) + '</div>' +
+        '<b>Tạo tem cần đăng nhập</b><p>Đăng nhập bằng tài khoản user hoặc admin để tìm tài sản, tạo tem và đánh dấu đã in.</p>' +
+        '<div class="btn-row" style="justify-content:center"><a class="btn" href="' + TS.esc(TS.auth.loginUrl('labels.html')) + '">' + TS.icon('log-in', 18) + 'Đăng nhập</a></div></div>';
+      return;
+    }
     loadSel();
     try {
       var meta = await TS.loadMeta();
@@ -286,26 +300,20 @@
   $('btn-mark').addEventListener('click', async function () {
     var msg = $('print-msg'); msg.className = 'msg';
     if (!selection.size) { msg.textContent = 'Chưa chọn tài sản nào.'; msg.classList.add('err'); return; }
-    var pin = '';
-    try { pin = sessionStorage.getItem('ts_pin') || ''; } catch (e) {}
-    if (!pin) {
-      pin = window.prompt('Nhập PIN quản trị (đặt trong sheet CAU_HINH):') || '';
-      if (!pin) return;
-    }
     msg.textContent = 'Đang cập nhật...';
+    TS.btnBusy($('btn-mark'), true);
+    TS.loading.setMsg('Đang đánh dấu đã in...');
     try {
-      var res = await TSApi.apiPost('markPrinted', { pin: pin, ids: Array.from(selection.keys()) });
-      if (!res.ok) {
-        if (res.error === 'WRONG_PIN') { try { sessionStorage.removeItem('ts_pin'); } catch (e) {} }
-        throw new Error(res.message || res.error);
-      }
-      try { sessionStorage.setItem('ts_pin', pin); } catch (e) {}
+      var res = await TSApi.apiPost('markPrinted', { ids: Array.from(selection.keys()) });
+      if (!res.ok) throw new Error(res.message || res.error);
       selection.forEach(function (it) { it.dain = 'Đã in'; });
       saveSel(); renderSelection();
       msg.textContent = 'Đã đánh dấu "Đã in tem" cho ' + res.updated + ' tài sản trong Google Sheet.';
       msg.classList.add('ok');
     } catch (e) {
       msg.textContent = e.message; msg.classList.add('err');
+    } finally {
+      TS.btnBusy($('btn-mark'), false);
     }
   });
 })();

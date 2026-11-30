@@ -8,31 +8,39 @@
 </head>
 <body data-page="asset">
 <header class="site">
-  <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
-  <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
 </header>
 <nav class="main-nav">
-  <a href="index.html" data-nav="search">Tra cứu</a>
-  <a href="scan.html" data-nav="scan">Quét QR</a>
-  <a href="labels.html" data-nav="labels">Tạo tem</a>
-  <a href="settings.html" data-nav="settings">Cài đặt</a>
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
   <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
   <div class="asset-wrap">
     <div id="detail"><p class="muted">Đang tải thông tin tài sản...</p></div>
-    <div id="kk-box"></div>
+    <div>
+      <div id="kk-box"></div>
+      <div id="edit-box"></div>
+    </div>
   </div>
 </main>
 <footer class="site">Web tra cứu tài sản — dữ liệu lưu trên Google Sheet.</footer>
 
 <script src="config.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
 <script src="assets/js/common.js"></script>
 <script>
 (function () {
   var currentId = new URLSearchParams(location.search).get('id');
-  var lastItem = null;
+  var catalogs = null; // {bophan:[{name,active}], nguoikk:[...]} — chỉ tải khi đã đăng nhập
 
   function row(label, value) {
     if (value === undefined || value === null || value === '') return '';
@@ -44,24 +52,65 @@
     return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear();
   }
 
-  function renderKk(it, note) {
+  function me() { return TS.auth.currentUser(); }
+
+  /* ---------- Kiểm kê ---------- */
+  async function ensureCatalogs() {
+    if (catalogs) return catalogs;
+    try {
+      var res = await TSApi.apiPost('getCatalogs', {});
+      if (res.ok) catalogs = { bophan: res.bophan || [], nguoikk: res.nguoikk || [] };
+    } catch (e) { /* bỏ qua — dùng cách nhập tay dự phòng */ }
+    if (!catalogs) catalogs = { bophan: [], nguoikk: [] };
+    return catalogs;
+  }
+
+  async function renderKk(it, note) {
     var box = document.getElementById('kk-box');
+    var u = me();
     var doneToday = it.ngaykk && it.ngaykk === todayStr();
-    var savedName = '';
-    try { savedName = localStorage.getItem('ts_kk_name') || ''; } catch (e) {}
+    if (!u) {
+      box.innerHTML =
+        '<div class="card gate">' +
+          '<div class="gate-ic">' + TS.icon('clipboard-check', 30) + '</div>' +
+          '<b>Kiểm kê tài sản</b>' +
+          '<p>' + (doneToday
+            ? 'Tài sản này <b>đã được xác nhận kiểm kê hôm nay</b> (ngày ' + TS.esc(it.ngaykk) + ').'
+            : 'Ngày kiểm kê gần nhất: <b>' + TS.esc(it.ngaykk || '— chưa có —') + '</b>.') +
+          ' Đăng nhập để xác nhận kiểm kê cho tài sản này.</p>' +
+          '<div class="btn-row" style="justify-content:center">' +
+            '<a class="btn" href="' + TS.esc(TS.auth.loginUrl('asset.html?id=' + encodeURIComponent(currentId))) + '">' + TS.icon('log-in', 18) + 'Đăng nhập để kiểm kê</a>' +
+          '</div>' +
+        '</div>';
+      return;
+    }
+    var cats = await ensureCatalogs();
+    var inspectors = cats.nguoikk.map(function (c) { return c.name; });
+    var myName = u.displayName || u.username;
+    var fieldHtml;
+    if (inspectors.length) {
+      var opts = '';
+      var all = [myName].concat(inspectors.filter(function (n) { return n !== myName; }));
+      all.forEach(function (n) {
+        opts += '<option value="' + TS.esc(n) + '"' + (n === myName ? ' selected' : '') + '>' + TS.esc(n) + '</option>';
+      });
+      fieldHtml = '<label class="f" for="kk-name">Người kiểm kê</label><select id="kk-name">' + opts + '</select>';
+    } else {
+      fieldHtml = '<label class="f" for="kk-name">Người kiểm kê</label>' +
+        '<input type="text" id="kk-name" value="' + TS.esc(myName) + '" autocomplete="off">';
+    }
     box.innerHTML =
       '<div class="card">' +
-        '<b>Kiểm kê tài sản</b>' +
+        '<h2 class="sec">' + TS.icon('clipboard-check', 20) + 'Kiểm kê tài sản</h2>' +
         '<p class="small" style="margin:8px 0">' + (doneToday
           ? 'Tài sản này <b>đã được xác nhận kiểm kê hôm nay</b> (ngày ' + TS.esc(it.ngaykk) + ').'
           : 'Ngày kiểm kê gần nhất: <b>' + TS.esc(it.ngaykk || '— chưa có —') + '</b>. Khi đã kiểm tra thực tế tài sản, bấm nút bên dưới để xác nhận.') + '</p>' +
-        '<label class="f" for="kk-name">Người kiểm kê (không bắt buộc)</label>' +
-        '<input type="text" id="kk-name" placeholder="Ví dụ: Nguyễn Văn A" value="' + TS.esc(savedName) + '" autocomplete="off">' +
+        fieldHtml +
         '<div class="btn-row">' +
-          '<button id="btn-confirm-kk" class="btn" type="button">' + (doneToday ? 'Xác nhận kiểm kê lại' : 'Xác nhận kiểm kê') + '</button>' +
+          '<button id="btn-confirm-kk" class="btn" type="button">' + TS.icon('check', 18) + (doneToday ? 'Xác nhận kiểm kê lại' : 'Xác nhận kiểm kê') + '</button>' +
         '</div>' +
         '<p id="kk-msg" class="msg">' + (note ? TS.esc(note) : '') + '</p>' +
-        '<p class="small muted kk-note">Xác nhận sẽ ghi Ngày kiểm kê là ngày hôm nay vào Google Sheet. Thao tác ghi cần PIN quản trị (web chỉ hỏi 1 lần cho mỗi phiên làm việc).</p>' +
+        '<p class="small muted kk-note">Xác nhận sẽ ghi Ngày kiểm kê là ngày hôm nay và người kiểm kê vào Google Sheet.</p>' +
       '</div>';
     document.getElementById('btn-confirm-kk').addEventListener('click', confirmKk);
   }
@@ -71,27 +120,107 @@
     msg.className = 'msg';
     var nameEl = document.getElementById('kk-name');
     var name = nameEl ? nameEl.value.trim() : '';
-    try { localStorage.setItem('ts_kk_name', name); } catch (e) {}
-    var pin = '';
-    try { pin = sessionStorage.getItem('ts_pin') || ''; } catch (e) {}
-    if (!pin) {
-      pin = window.prompt('Nhập PIN quản trị (đặt trong sheet CAU_HINH):') || '';
-      if (!pin) return;
-    }
-    msg.textContent = 'Đang ghi xác nhận...';
+    var btn = document.getElementById('btn-confirm-kk');
+    TS.btnBusy(btn, true);
+    TS.loading.setMsg('Đang ghi xác nhận kiểm kê...');
     try {
-      var res = await TSApi.apiPost('confirmInventory', { pin: pin, id: currentId, nguoikk: name });
-      if (!res.ok) {
-        if (res.error === 'WRONG_PIN') { try { sessionStorage.removeItem('ts_pin'); } catch (e) {} }
-        throw new Error(res.message || res.error);
-      }
-      try { sessionStorage.setItem('ts_pin', pin); } catch (e) {}
-      await loadDetail('Đã xác nhận kiểm kê ngày ' + res.ngaykk + '.');
+      var res = await TSApi.apiPost('confirmInventory', { id: currentId, nguoikk: name });
+      if (!res.ok) throw new Error(res.message || res.error);
+      await loadDetail('Đã xác nhận kiểm kê ngày ' + res.ngaykk + (res.nguoikk ? ' — người kiểm kê: ' + res.nguoikk : '') + '.');
     } catch (e) {
       msg.textContent = e.message; msg.classList.add('err');
+      TS.btnBusy(btn, false);
     }
   }
 
+  /* ---------- Sửa thông tin (đã đăng nhập) ---------- */
+  async function renderEdit(it) {
+    var box = document.getElementById('edit-box');
+    var u = me();
+    if (!u) { box.innerHTML = ''; return; }
+    box.innerHTML =
+      '<div class="card">' +
+        '<h2 class="sec">' + TS.icon('pencil', 20) + 'Sửa thông tin tài sản</h2>' +
+        '<p class="small muted">Sửa tên, số thẻ, bộ phận, tình trạng, năm sử dụng, ghi chú. Mã tài sản không sửa được vì đã in trên tem.</p>' +
+        '<div class="btn-row"><button type="button" class="btn secondary" id="btn-open-edit">' + TS.icon('pencil', 17) + 'Mở form sửa</button></div>' +
+        '<div id="edit-form-wrap"></div>' +
+      '</div>';
+    document.getElementById('btn-open-edit').addEventListener('click', function () { openEditForm(it); });
+  }
+
+  async function openEditForm(it) {
+    var wrap = document.getElementById('edit-form-wrap');
+    var btn = document.getElementById('btn-open-edit');
+    TS.btnBusy(btn, true);
+    try {
+      var full = it;
+      try {
+        var res = await TSApi.apiGet('getAssetFull', { id: currentId, token: TS.auth.token() });
+        if (res.ok && res.item) full = res.item;
+      } catch (e) { /* dùng bản công khai nếu lỗi */ }
+      var cats = await ensureCatalogs();
+      var bpNames = cats.bophan.map(function (c) { return c.name; });
+      if (full.bophan && bpNames.indexOf(full.bophan) === -1) bpNames.unshift(full.bophan);
+      var bpOpts = bpNames.map(function (n) {
+        return '<option value="' + TS.esc(n) + '"' + (n === full.bophan ? ' selected' : '') + '>' + TS.esc(n) + '</option>';
+      }).join('');
+      var stOpts = TS.STATUSES.map(function (n) {
+        return '<option value="' + TS.esc(n) + '"' + (n === full.tinhtrang ? ' selected' : '') + '>' + TS.esc(n) + '</option>';
+      }).join('');
+      wrap.innerHTML =
+        '<form id="edit-form">' +
+          '<div class="form-grid">' +
+            '<div class="full"><label class="f" for="ef-ten">Tên tài sản</label><input type="text" id="ef-ten" value="' + TS.esc(full.ten || '') + '"></div>' +
+            '<div><label class="f" for="ef-sothe">Số thẻ TSCĐ</label><input type="text" id="ef-sothe" value="' + TS.esc(full.sothe || '') + '"></div>' +
+            '<div><label class="f" for="ef-nam">Năm đưa vào sử dụng</label><input type="text" id="ef-nam" value="' + TS.esc(full.nam || '') + '"></div>' +
+            '<div><label class="f" for="ef-bophan">Bộ phận sử dụng</label><select id="ef-bophan">' + bpOpts + '</select></div>' +
+            '<div><label class="f" for="ef-tinhtrang">Tình trạng</label><select id="ef-tinhtrang">' + stOpts + '</select></div>' +
+            '<div class="full"><label class="f" for="ef-ghichu">Ghi chú</label><textarea id="ef-ghichu" rows="2">' + TS.esc(full.ghichu || '') + '</textarea></div>' +
+          '</div>' +
+          '<div class="btn-row">' +
+            '<button type="submit" class="btn" id="btn-save-edit">' + TS.icon('save', 17) + 'Lưu thay đổi</button>' +
+            '<button type="button" class="btn secondary" id="btn-cancel-edit">Huỷ</button>' +
+          '</div>' +
+          '<p id="edit-msg" class="msg"></p>' +
+        '</form>';
+      document.getElementById('btn-cancel-edit').addEventListener('click', function () { wrap.innerHTML = ''; TS.btnBusy(btn, false); });
+      document.getElementById('edit-form').addEventListener('submit', saveEdit);
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  async function saveEdit(ev) {
+    ev.preventDefault();
+    var msg = document.getElementById('edit-msg');
+    msg.className = 'msg';
+    var btn = document.getElementById('btn-save-edit');
+    var $ = function (id) { return document.getElementById(id); };
+    TS.btnBusy(btn, true);
+    TS.loading.setMsg('Đang lưu thay đổi...');
+    try {
+      var res = await TSApi.apiPost('updateAsset', {
+        ma: currentId,
+        fields: {
+          ten: $('ef-ten').value.trim(),
+          sothe: $('ef-sothe').value.trim(),
+          nam: $('ef-nam').value.trim(),
+          bophan: $('ef-bophan').value,
+          tinhtrang: $('ef-tinhtrang').value,
+          ghichu: $('ef-ghichu').value.trim()
+        }
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      await loadDetail();
+      var kkMsg = document.getElementById('kk-msg');
+      if (kkMsg) { kkMsg.textContent = 'Đã cập nhật thông tin tài sản.'; kkMsg.classList.add('ok'); }
+    } catch (e) {
+      msg.textContent = e.message; msg.classList.add('err');
+      TS.btnBusy(btn, false);
+    }
+  }
+
+  /* ---------- Chi tiết ---------- */
   async function loadDetail(note) {
     var box = document.getElementById('detail');
     if (!currentId) {
@@ -110,10 +239,10 @@
           throw new Error(res.message || res.error || 'Lỗi không rõ');
         }
         document.getElementById('kk-box').innerHTML = '';
+        document.getElementById('edit-box').innerHTML = '';
         return;
       }
       var it = res.item;
-      lastItem = it;
       document.title = it.ten || it.ma;
       var sdLabel = (it.nam && String(it.nam).length === 4) ? 'Năm đưa vào sử dụng' : 'Ngày đưa vào sử dụng';
       var tem = it.dain === 'Đã in' ? 'Đã in tem' + (it.ngayin ? ' (ngày ' + it.ngayin + ')' : '') : 'Chưa in tem';
@@ -132,12 +261,13 @@
             row('Trạng thái tem', tem) +
           '</table>' +
           '<div class="btn-row detail-actions">' +
-            '<a class="btn" href="labels.html?add=' + encodeURIComponent(it.ma) + '">In tem tài sản này ra A4</a>' +
-            '<a class="btn secondary" href="scan.html">Quét mã khác</a>' +
-            '<a class="btn secondary" href="index.html">Về tra cứu</a>' +
+            '<a class="btn" href="labels.html?add=' + encodeURIComponent(it.ma) + '">' + TS.icon('printer', 17) + 'In tem tài sản này ra A4</a>' +
+            '<a class="btn secondary" href="scan.html">' + TS.icon('scan-line', 17) + 'Quét mã khác</a>' +
+            '<a class="btn secondary" href="index.html">' + TS.icon('search', 17) + 'Về tra cứu</a>' +
           '</div>' +
         '</div>';
-      renderKk(it, note);
+      await renderKk(it, note);
+      await renderEdit(it);
     } catch (e) {
       box.innerHTML = '<div class="card"><h1 class="page">Không tải được thông tin</h1><p class="msg err">' + TS.esc(e.message) + '</p></div>';
     }

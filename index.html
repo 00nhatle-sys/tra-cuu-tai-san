@@ -8,19 +8,23 @@
 </head>
 <body data-page="search">
 <header class="site">
-  <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
-  <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
 </header>
 <nav class="main-nav">
-  <a href="index.html" data-nav="search">Tra cứu</a>
-  <a href="scan.html" data-nav="scan">Quét QR</a>
-  <a href="labels.html" data-nav="labels">Tạo tem</a>
-  <a href="settings.html" data-nav="settings">Cài đặt</a>
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
   <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
 
-  <h1 class="page">Tra cứu tài sản</h1>
+  <h1 class="page"><i data-icon="search"></i>Tra cứu tài sản</h1>
   <div class="card">
     <form id="search-form" class="search-grid">
       <div>
@@ -35,7 +39,7 @@
         <label class="f" for="tinhtrang">Tình trạng</label>
         <select id="tinhtrang"><option value="">— Tất cả —</option></select>
       </div>
-      <button type="submit" class="btn">Tìm kiếm</button>
+      <button type="submit" class="btn"><i data-icon="search"></i>Tìm kiếm</button>
     </form>
   </div>
 
@@ -49,8 +53,10 @@
   <p id="search-msg" class="msg"></p>
 
   <div class="card" style="margin-top:18px">
-    <b>Nhập dữ liệu tài sản từ file Excel</b>
-    <p class="small muted">Chức năng quản trị: chọn file Excel kiểm kê (định dạng gốc có nhiều dòng tiêu đề cũng đọc được) hoặc file có sheet DATA như mẫu. Web đọc file ngay trên máy này, cho xem trước, rồi mới gửi vào Google Sheet theo từng lô. Khi nhập sẽ cần PIN quản trị.</p>
+    <h2 class="sec"><i data-icon="file-up"></i>Nhập dữ liệu tài sản từ file Excel</h2>
+    <div id="import-gate"></div>
+    <div id="import-body">
+    <p class="small muted">Chọn file Excel kiểm kê (định dạng gốc có nhiều dòng tiêu đề cũng đọc được) hoặc file có sheet DATA như mẫu. Web đọc file ngay trên máy này, cho xem trước, rồi mới gửi vào Google Sheet theo từng lô.</p>
     <label class="f" for="imp-file">File Excel (.xlsx, .xls, .csv)</label>
     <input type="file" id="imp-file" accept=".xlsx,.xls,.csv">
     <div id="imp-preview" style="margin-top:10px"></div>
@@ -68,12 +74,14 @@
     </div>
     <p id="imp-msg" class="msg"></p>
     <p class="small muted">Cột "Mã tài sản" là khoá chính: không được trống và không trùng. Ở chế độ cập nhật, ô nào trong file để trống thì giữ nguyên giá trị cũ trong Sheet.</p>
+    </div>
   </div>
 </main>
 <footer class="site">Web tra cứu tài sản — dữ liệu lưu trên Google Sheet, quét QR trên tem để tra cứu nhanh.</footer>
 
 <script src="config.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 <script>
@@ -161,6 +169,13 @@
   }
 
   document.addEventListener('DOMContentLoaded', async function () {
+    // Mục nhập Excel cần đăng nhập (user hoặc admin)
+    if (!TS.auth.currentUser()) {
+      $('import-body').style.display = 'none';
+      $('import-gate').innerHTML = '<div class="gate"><div class="gate-ic">' + TS.icon('lock', 30) + '</div>' +
+        '<b>Chức năng này cần đăng nhập</b><p>Tài khoản user và admin đều nhập được dữ liệu tài sản từ Excel.</p>' +
+        '<div class="btn-row" style="justify-content:center"><a class="btn" href="' + TS.esc(TS.auth.loginUrl('index.html')) + '">' + TS.icon('log-in', 18) + 'Đăng nhập</a></div></div>';
+    }
     // Điền bộ lọc từ meta
     try {
       var meta = await TS.loadMeta();
@@ -275,9 +290,7 @@
     if (mode === 'replace' && !$('imp-confirm-replace').checked) {
       setImpMsg('Chế độ thay thế toàn bộ cần tick ô xác nhận bên trên.', false); return;
     }
-    var pin = '';
-    try { pin = sessionStorage.getItem('ts_pin') || ''; } catch (e) {}
-    if (!pin) { pin = window.prompt('Nhập PIN quản trị (đặt trong sheet CAU_HINH):') || ''; if (!pin) return; }
+    if (!TS.auth.currentUser()) { setImpMsg('Cần đăng nhập để nhập dữ liệu. Bấm nút Đăng nhập ở đầu trang.', false); return; }
     var BATCH = 200, totalIns = 0, totalUpd = 0, totalSkip = 0;
     $('btn-import').disabled = true;
     try {
@@ -285,14 +298,12 @@
         var chunk = impRows.slice(i, i + BATCH);
         var m = (mode === 'replace' && i > 0) ? 'append' : mode;
         setImpMsg('Đang nhập ' + Math.min(i + BATCH, impRows.length) + '/' + impRows.length + ' dòng...', true);
-        var res = await TSApi.apiPost('importData', { pin: pin, mode: m, rows: chunk });
-        if (!res.ok) {
-          if (res.error === 'WRONG_PIN') { try { sessionStorage.removeItem('ts_pin'); } catch (e) {} }
-          throw new Error(res.message || res.error);
-        }
+        TS.loading.setMsg('Đang nhập dữ liệu: ' + Math.min(i + BATCH, impRows.length) + '/' + impRows.length + ' dòng...');
+        var res = await TSApi.apiPost('importData', { mode: m, rows: chunk });
+        if (!res.ok) throw new Error(res.message || res.error);
         totalIns += res.inserted || 0; totalUpd += res.updated || 0; totalSkip += res.skipped || 0;
       }
-      try { sessionStorage.setItem('ts_pin', pin); sessionStorage.removeItem('ts_meta'); } catch (e) {}
+      try { sessionStorage.removeItem('ts_meta'); } catch (e) {}
       setImpMsg('Nhập xong: thêm mới ' + totalIns + ', cập nhật ' + totalUpd + ', bỏ qua ' + totalSkip + '. Danh sách tra cứu bên trên đã được làm mới.', true);
       try {
         var meta2 = await TS.loadMeta(true);

@@ -8,21 +8,25 @@
 </head>
 <body data-page="scan">
 <header class="site">
-  <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
-  <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
 </header>
 <nav class="main-nav">
-  <a href="index.html" data-nav="search">Tra cứu</a>
-  <a href="scan.html" data-nav="scan">Quét QR</a>
-  <a href="labels.html" data-nav="labels">Tạo tem</a>
-  <a href="settings.html" data-nav="settings">Cài đặt</a>
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
-  <h1 class="page">Quét mã QR trên tem tài sản</h1>
+  <h1 class="page"><i data-icon="scan-line"></i>Quét mã QR trên tem tài sản</h1>
   <div class="card">
     <div id="reader"></div>
     <div class="btn-row" style="justify-content:center">
-      <button id="btn-start" class="btn" type="button">Bật camera quét</button>
+      <button id="btn-start" class="btn" type="button"><i data-icon="scan-line"></i>Bật camera quét</button>
       <button id="btn-stop" class="btn secondary" type="button" style="display:none">Tắt camera</button>
     </div>
     <p id="scan-msg" class="msg" style="text-align:center"></p>
@@ -35,7 +39,7 @@
         <label class="f" for="manual-id">Mã tài sản</label>
         <input type="text" id="manual-id" placeholder="Ví dụ: BHO-0000490" autocomplete="off">
       </div>
-      <button type="submit" class="btn">Xem tài sản</button>
+      <button type="submit" class="btn"><i data-icon="eye"></i>Xem tài sản</button>
     </form>
   </div>
 </main>
@@ -43,6 +47,7 @@
 
 <script src="config.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
 <script src="assets/js/common.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script>

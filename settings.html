@@ -8,33 +8,101 @@
 </head>
 <body data-page="settings">
 <header class="site">
-  <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
-  <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
 </header>
 <nav class="main-nav">
-  <a href="index.html" data-nav="search">Tra cứu</a>
-  <a href="scan.html" data-nav="scan">Quét QR</a>
-  <a href="labels.html" data-nav="labels">Tạo tem</a>
-  <a href="settings.html" data-nav="settings">Cài đặt</a>
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
 </nav>
 <main>
-  <h1 class="page">Cài đặt</h1>
+  <h1 class="page"><i data-icon="settings"></i>Cài đặt</h1>
   <div class="settings-grid">
 
+  <div class="card" id="account-card">
+    <h2 class="sec"><i data-icon="user-round"></i>Tài khoản của tôi</h2>
+    <div id="account-box"></div>
+  </div>
+
+  <div class="card" id="bootstrap-card" style="display:none">
+    <h2 class="sec"><i data-icon="shield-check"></i>Tạo tài khoản admin đầu tiên</h2>
+    <p class="small muted">Hệ thống chưa có tài khoản nào. Nhập PIN quản trị (trong sheet CAU_HINH) để tạo tài khoản admin đầu tiên — từ nay đăng nhập bằng tài khoản này, PIN chỉ còn dùng để khôi phục khi quên mật khẩu.</p>
+    <label class="f" for="bs-pin">PIN quản trị</label>
+    <input type="password" id="bs-pin" autocomplete="off" placeholder="PIN trong sheet CAU_HINH">
+    <label class="f" for="bs-user">Tên đăng nhập admin</label>
+    <input type="text" id="bs-user" autocomplete="off" placeholder="Ví dụ: admin">
+    <label class="f" for="bs-name">Họ tên</label>
+    <input type="text" id="bs-name" autocomplete="off" placeholder="Ví dụ: Nguyễn Văn A">
+    <label class="f" for="bs-pass">Mật khẩu (tối thiểu 6 ký tự)</label>
+    <input type="password" id="bs-pass" autocomplete="new-password" placeholder="Đặt mật khẩu cho tài khoản admin">
+    <div class="btn-row">
+      <button id="btn-bootstrap" class="btn" type="button"><i data-icon="shield-check"></i>Tạo tài khoản admin</button>
+    </div>
+    <p id="bs-msg" class="msg"></p>
+  </div>
+
+  <div class="card" id="users-card" style="display:none">
+    <h2 class="sec"><i data-icon="users"></i>Quản lý tài khoản (Admin)</h2>
+    <div class="tbl-wrap">
+      <table class="tbl">
+        <thead><tr><th>Tên đăng nhập</th><th>Họ tên</th><th>Vai trò</th><th>Trạng thái</th><th></th></tr></thead>
+        <tbody id="users-body"><tr><td colspan="5" class="muted">Đang tải...</td></tr></tbody>
+      </table>
+    </div>
+    <form id="user-form" style="margin-top:12px">
+      <b id="user-form-title">Thêm tài khoản</b>
+      <div class="form-grid">
+        <div><label class="f" for="uf-user">Tên đăng nhập</label><input type="text" id="uf-user" autocomplete="off"></div>
+        <div><label class="f" for="uf-name">Họ tên</label><input type="text" id="uf-name" autocomplete="off"></div>
+        <div><label class="f" for="uf-role">Vai trò</label>
+          <select id="uf-role"><option value="user">User — kiểm kê, sửa tài sản, nhập Excel, tạo tem</option><option value="admin">Admin — toàn quyền</option></select></div>
+        <div><label class="f" for="uf-pass">Mật khẩu</label><input type="password" id="uf-pass" autocomplete="new-password" placeholder="Tối thiểu 6 ký tự"></div>
+      </div>
+      <label class="f"><input type="checkbox" id="uf-active" checked style="width:auto"> Đang dùng (bỏ chọn = vô hiệu hoá, không đăng nhập được)</label>
+      <div class="btn-row">
+        <button type="submit" class="btn" id="btn-save-user"><i data-icon="save"></i>Lưu tài khoản</button>
+        <button type="button" class="btn secondary" id="btn-reset-user-form">Làm mới form</button>
+      </div>
+      <p id="user-msg" class="msg"></p>
+      <p class="small muted">Khi sửa tài khoản: để trống ô mật khẩu = giữ nguyên mật khẩu cũ. Hệ thống không cho hạ quyền / vô hiệu hoá admin cuối cùng, và không tự vô hiệu hoá chính mình.</p>
+    </form>
+  </div>
+
   <div class="card">
-    <b>1. Kết nối dữ liệu (Apps Script)</b>
+    <h2 class="sec"><i data-icon="key-round"></i>Khôi phục mật khẩu admin bằng PIN</h2>
+    <p class="small muted">Dành cho trường hợp quên mật khẩu tài khoản <b>admin</b>: nhập PIN quản trị (sheet CAU_HINH) để đặt mật khẩu mới. Tài khoản thường thì admin đặt lại trong mục Quản lý tài khoản.</p>
+    <label class="f" for="rc-pin">PIN quản trị</label>
+    <input type="password" id="rc-pin" autocomplete="off">
+    <label class="f" for="rc-user">Tên đăng nhập admin</label>
+    <input type="text" id="rc-user" autocomplete="off" placeholder="Ví dụ: admin">
+    <label class="f" for="rc-pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
+    <input type="password" id="rc-pass" autocomplete="new-password">
+    <div class="btn-row">
+      <button id="btn-recover" class="btn" type="button"><i data-icon="key-round"></i>Đặt lại mật khẩu</button>
+    </div>
+    <p id="rc-msg" class="msg"></p>
+  </div>
+
+  <div class="card">
+    <h2 class="sec"><i data-icon="database"></i>Kết nối dữ liệu (Apps Script)</h2>
     <label class="f" for="api-url">URL Web App Apps Script (đuôi /exec)</label>
     <input type="text" id="api-url" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off">
     <div class="btn-row">
-      <button id="btn-save-url" class="btn" type="button">Lưu URL</button>
-      <button id="btn-test" class="btn secondary" type="button">Kiểm tra kết nối</button>
+      <button id="btn-save-url" class="btn" type="button"><i data-icon="save"></i>Lưu URL</button>
+      <button id="btn-test" class="btn secondary" type="button"><i data-icon="refresh-cw"></i>Kiểm tra kết nối</button>
     </div>
     <p id="url-msg" class="msg"></p>
     <p class="small muted">URL này cũng có thể đặt sẵn trong file <b>config.js</b> khi đưa web lên GitHub Pages để mọi máy đều dùng chung. Giá trị nhập ở đây được lưu tại trình duyệt này và được ưu tiên hơn config.js.</p>
   </div>
 
   <div class="card">
-    <b>2. Thông tin đơn vị &amp; hiển thị công khai</b>
+    <h2 class="sec"><i data-icon="building-2"></i>Thông tin đơn vị &amp; hiển thị công khai</h2>
     <label class="f" for="cfg-unit">Tên đơn vị (in trên đầu tem và header web)</label>
     <input type="text" id="cfg-unit" placeholder="Ví dụ: CÔNG TY ..." autocomplete="off">
     <label class="f" for="cfg-sub">Dòng phụ dưới tên đơn vị</label>
@@ -50,13 +118,13 @@
       <option>Hai cột TT (2x5)</option>
       <option>Vừa (3x7)</option>
     </select>
-    <label class="f" for="cfg-pin">PIN quản trị (đã đặt trong sheet CAU_HINH)</label>
-    <input type="password" id="cfg-pin" placeholder="Nhập PIN để lưu cấu hình" autocomplete="off">
+    <label class="f" for="cfg-pin">PIN quản trị (chỉ cần khi chưa đăng nhập bằng tài khoản admin)</label>
+    <input type="password" id="cfg-pin" placeholder="Để trống nếu đã đăng nhập admin" autocomplete="off">
     <div class="btn-row">
-      <button id="btn-save-cfg" class="btn" type="button">Lưu cấu hình vào Google Sheet</button>
+      <button id="btn-save-cfg" class="btn" type="button"><i data-icon="save"></i>Lưu cấu hình vào Google Sheet</button>
     </div>
     <p id="cfg-msg" class="msg"></p>
-    <p class="small muted">Nguyên giá luôn luôn bị ẩn khi quét QR — không có tuỳ chọn bật. PIN quản trị đặt trực tiếp trong sheet CAU_HINH của Google Sheet (tham số PINQuanTri); trang này chỉ dùng PIN để xác thực khi lưu.</p>
+    <p class="small muted">Nguyên giá luôn luôn bị ẩn khi quét QR — không có tuỳ chọn bật. Lưu cấu hình cần tài khoản admin (đăng nhập) hoặc PIN quản trị đặt trong sheet CAU_HINH (tham số PINQuanTri).</p>
   </div>
 
   </div>
@@ -65,6 +133,7 @@
 
 <script src="config.js"></script>
 <script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
 <script src="assets/js/common.js"></script>
 <script>
 (function () {
@@ -74,9 +143,104 @@
     var el = $(id); el.textContent = text; el.className = 'msg ' + (ok ? 'ok' : 'err');
   }
 
+  /* ---------- Tài khoản của tôi ---------- */
+  function renderAccount() {
+    var box = $('account-box');
+    var u = TS.auth.currentUser();
+    if (!u) {
+      box.innerHTML = '<p class="muted">Bạn chưa đăng nhập. Đăng nhập để dùng các chức năng kiểm kê, sửa tài sản, nhập dữ liệu, tạo tem và quản trị.</p>' +
+        '<div class="btn-row"><a class="btn" href="' + TS.esc(TS.auth.loginUrl('settings.html')) + '">' + TS.icon('log-in', 18) + 'Đăng nhập</a></div>';
+      return;
+    }
+    box.innerHTML =
+      '<table class="kv">' +
+        '<tr><th>Tên đăng nhập</th><td>' + TS.esc(u.username) + '</td></tr>' +
+        '<tr><th>Họ tên</th><td>' + TS.esc(u.displayName || '') + '</td></tr>' +
+        '<tr><th>Vai trò</th><td>' + (u.role === 'admin' ? 'Admin — toàn quyền' : 'User — kiểm kê, sửa tài sản, nhập Excel, tạo tem') + '</td></tr>' +
+      '</table>' +
+      '<form id="pw-form">' +
+        '<b>Đổi mật khẩu</b>' +
+        '<label class="f" for="pw-old">Mật khẩu hiện tại</label>' +
+        '<input type="password" id="pw-old" autocomplete="current-password">' +
+        '<label class="f" for="pw-new">Mật khẩu mới (tối thiểu 6 ký tự)</label>' +
+        '<input type="password" id="pw-new" autocomplete="new-password">' +
+        '<div class="btn-row"><button type="submit" class="btn" id="btn-change-pw">' + TS.icon('key-round', 17) + 'Đổi mật khẩu</button>' +
+        '<button type="button" class="btn secondary" id="btn-logout3">' + TS.icon('log-out', 17) + 'Đăng xuất</button></div>' +
+        '<p id="pw-msg" class="msg"></p>' +
+      '</form>';
+    $('btn-logout3').addEventListener('click', function () { TS.auth.logout(); });
+    $('pw-form').addEventListener('submit', async function (ev) {
+      ev.preventDefault();
+      var btn = $('btn-change-pw');
+      TS.btnBusy(btn, true);
+      try {
+        var res = await TSApi.apiPost('changePassword', { oldPassword: $('pw-old').value, newPassword: $('pw-new').value });
+        if (!res.ok) throw new Error(res.message || res.error);
+        setMsg('pw-msg', 'Đã đổi mật khẩu.', true);
+        $('pw-old').value = ''; $('pw-new').value = '';
+      } catch (e) {
+        setMsg('pw-msg', e.message, false);
+      } finally {
+        TS.btnBusy(btn, false);
+      }
+    });
+  }
+
+  /* ---------- Quản lý tài khoản (admin) ---------- */
+  var editingUser = null;
+  function resetUserForm() {
+    editingUser = null;
+    $('user-form-title').textContent = 'Thêm tài khoản';
+    $('uf-user').value = ''; $('uf-user').disabled = false;
+    $('uf-name').value = ''; $('uf-role').value = 'user';
+    $('uf-pass').value = ''; $('uf-pass').placeholder = 'Tối thiểu 6 ký tự';
+    $('uf-active').checked = true;
+    setMsg('user-msg', '', true);
+  }
+  async function loadUsers() {
+    try {
+      var res = await TSApi.apiPost('listUsers', {});
+      if (!res.ok) throw new Error(res.message || res.error);
+      var tb = $('users-body');
+      tb.innerHTML = '';
+      (res.users || []).forEach(function (u) {
+        var tr = document.createElement('tr');
+        tr.innerHTML = '<td><b>' + TS.esc(u.username) + '</b></td><td>' + TS.esc(u.displayName || '') + '</td>' +
+          '<td>' + (u.role === 'admin' ? '<span class="badge st-warn">Admin</span>' : '<span class="badge st-gray">User</span>') + '</td>' +
+          '<td><span class="badge ' + (u.active ? 'on' : 'off') + '">' + (u.active ? 'Đang dùng' : 'Đã vô hiệu hoá') + '</span></td>' +
+          '<td><button type="button" class="btn secondary small">' + TS.icon('pencil', 15) + 'Sửa</button></td>';
+        tr.querySelector('button').addEventListener('click', function () {
+          editingUser = u.username;
+          $('user-form-title').textContent = 'Sửa tài khoản: ' + u.username;
+          $('uf-user').value = u.username; $('uf-user').disabled = true;
+          $('uf-name').value = u.displayName || '';
+          $('uf-role').value = u.role;
+          $('uf-pass').value = ''; $('uf-pass').placeholder = 'Để trống = giữ nguyên mật khẩu cũ';
+          $('uf-active').checked = !!u.active;
+          $('uf-name').focus();
+        });
+        tb.appendChild(tr);
+      });
+      if (!(res.users || []).length) tb.innerHTML = '<tr><td colspan="5" class="muted">Chưa có tài khoản nào.</td></tr>';
+    } catch (e) {
+      $('users-body').innerHTML = '<tr><td colspan="5" class="msg err">' + TS.esc(e.message) + '</td></tr>';
+    }
+  }
+
   document.addEventListener('DOMContentLoaded', async function () {
     $('api-url').value = TSApi.apiUrl() || '';
+    renderAccount();
+    var u = TS.auth.currentUser();
+    if (u && u.role === 'admin') {
+      $('users-card').style.display = '';
+      loadUsers();
+    }
     if (TSApi.hasApi()) {
+      // Chưa có tài khoản nào -> hiện form tạo admin đầu tiên
+      try {
+        var st = await TSApi.apiGet('authStatus');
+        if (st && st.ok && st.usersExist === false) $('bootstrap-card').style.display = '';
+      } catch (e) { /* backend cũ chưa có authStatus — bỏ qua */ }
       try {
         var meta = await TS.loadMeta(true);
         if (meta && meta.ok) {
@@ -92,6 +256,75 @@
     }
   });
 
+  /* ---------- Tạo admin đầu tiên ---------- */
+  $('btn-bootstrap').addEventListener('click', async function () {
+    var btn = $('btn-bootstrap');
+    TS.btnBusy(btn, true);
+    try {
+      var res = await TSApi.apiPost('bootstrapAdmin', {
+        pin: $('bs-pin').value.trim(),
+        username: $('bs-user').value.trim(),
+        displayName: $('bs-name').value.trim(),
+        password: $('bs-pass').value
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      TS.auth.setSession(res.token, res.user);
+      setMsg('bs-msg', 'Đã tạo tài khoản admin và đăng nhập. Trang sẽ tải lại...', true);
+      setTimeout(function () { location.reload(); }, 900);
+    } catch (e) {
+      setMsg('bs-msg', e.message, false);
+      TS.btnBusy(btn, false);
+    }
+  });
+
+  /* ---------- Lưu tài khoản ---------- */
+  $('user-form').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var btn = $('btn-save-user');
+    TS.btnBusy(btn, true);
+    try {
+      var res = await TSApi.apiPost('saveUser', {
+        user: {
+          username: $('uf-user').value.trim(),
+          displayName: $('uf-name').value.trim(),
+          role: $('uf-role').value,
+          active: $('uf-active').checked
+        },
+        password: $('uf-pass').value
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      setMsg('user-msg', (res.created ? 'Đã tạo tài khoản ' : 'Đã cập nhật tài khoản ') + res.user.username + '.', true);
+      resetUserForm();
+      loadUsers();
+    } catch (e) {
+      setMsg('user-msg', e.message, false);
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  });
+  $('btn-reset-user-form').addEventListener('click', resetUserForm);
+
+  /* ---------- Khôi phục mật khẩu admin ---------- */
+  $('btn-recover').addEventListener('click', async function () {
+    var btn = $('btn-recover');
+    TS.btnBusy(btn, true);
+    try {
+      var res = await TSApi.apiPost('resetPasswordWithPin', {
+        pin: $('rc-pin').value.trim(),
+        username: $('rc-user').value.trim(),
+        newPassword: $('rc-pass').value
+      });
+      if (!res.ok) throw new Error(res.message || res.error);
+      setMsg('rc-msg', 'Đã đặt lại mật khẩu cho tài khoản admin "' + $('rc-user').value.trim() + '". Đăng nhập lại bằng mật khẩu mới.', true);
+      $('rc-pin').value = ''; $('rc-pass').value = '';
+    } catch (e) {
+      setMsg('rc-msg', e.message, false);
+    } finally {
+      TS.btnBusy(btn, false);
+    }
+  });
+
+  /* ---------- Kết nối dữ liệu ---------- */
   $('btn-save-url').addEventListener('click', function () {
     var u = $('api-url').value.trim();
     if (u && u.indexOf('script.google.com') === -1) {
@@ -103,6 +336,8 @@
   });
 
   $('btn-test').addEventListener('click', async function () {
+    var btn = $('btn-test');
+    TS.btnBusy(btn, true);
     setMsg('url-msg', 'Đang kiểm tra...', true);
     try {
       TSApi.setApiUrl($('api-url').value.trim());
@@ -110,15 +345,16 @@
       if (res.ok) setMsg('url-msg', 'Kết nối tốt. Máy chủ dữ liệu phản hồi lúc ' + (res.time || '') + '.', true);
       else setMsg('url-msg', 'Máy chủ trả về lỗi: ' + (res.message || res.error), false);
     } catch (e) { setMsg('url-msg', e.message, false); }
+    TS.btnBusy(btn, false);
   });
 
+  /* ---------- Cấu hình đơn vị ---------- */
   $('btn-save-cfg').addEventListener('click', async function () {
-    var pin = $('cfg-pin').value.trim();
-    if (!pin) { setMsg('cfg-msg', 'Nhập PIN quản trị để lưu.', false); return; }
+    var btn = $('btn-save-cfg');
+    TS.btnBusy(btn, true);
     setMsg('cfg-msg', 'Đang lưu...', true);
     try {
-      var res = await TSApi.apiPost('saveConfig', {
-        pin: pin,
+      var body = {
         config: {
           TenDonVi: $('cfg-unit').value.trim(),
           DongDauTem: $('cfg-sub').value.trim(),
@@ -127,11 +363,16 @@
           HienNguoiKiemKe: $('cfg-nguoikk').value,
           MauTemMacDinh: $('cfg-layout').value
         }
-      });
+      };
+      var pin = $('cfg-pin').value.trim();
+      if (pin) body.pin = pin;
+      var res = await TSApi.apiPost('saveConfig', body);
       if (!res.ok) throw new Error(res.message || res.error);
-      try { sessionStorage.setItem('ts_pin', pin); sessionStorage.removeItem('ts_meta'); } catch (e) {}
+      try { sessionStorage.removeItem('ts_meta'); } catch (e) {}
       setMsg('cfg-msg', 'Đã lưu cấu hình vào Google Sheet. Tải lại trang để thấy tên đơn vị mới.', true);
+      $('cfg-pin').value = '';
     } catch (e) { setMsg('cfg-msg', e.message, false); }
+    TS.btnBusy(btn, false);
   });
 
 })();

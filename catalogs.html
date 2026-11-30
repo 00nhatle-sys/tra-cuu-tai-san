@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Danh mục — Tra cứu tài sản</title>
+<link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body data-page="catalogs">
+<header class="site">
+  <div class="head-main">
+    <div class="unit" data-unit>TRA CỨU TÀI SẢN CỐ ĐỊNH</div>
+    <div class="subline" data-subline>Quét mã QR trên tem để xem thông tin tài sản</div>
+  </div>
+  <div class="user-area" id="user-area"></div>
+</header>
+<nav class="main-nav">
+  <a href="index.html" data-nav="search"><i data-icon="search"></i>Tra cứu</a>
+  <a href="scan.html" data-nav="scan"><i data-icon="scan-line"></i>Quét QR</a>
+  <a href="labels.html" data-nav="labels"><i data-icon="tag"></i>Tạo tem</a>
+  <a href="catalogs.html" data-nav="catalogs"><i data-icon="layers"></i>Danh mục</a>
+  <a href="settings.html" data-nav="settings"><i data-icon="settings"></i>Cài đặt</a>
+</nav>
+<main>
+  <div id="api-warning">Chưa cấu hình địa chỉ dữ liệu (Apps Script). Vào trang <a href="settings.html">Cài đặt</a> để nhập URL Web App.</div>
+
+  <h1 class="page"><i data-icon="layers"></i>Danh mục</h1>
+  <div id="cat-gate"></div>
+
+  <div id="cat-content" style="display:none">
+    <div class="settings-grid">
+      <div class="card">
+        <h2 class="sec"><i data-icon="building-2"></i>Bộ phận sử dụng tài sản</h2>
+        <p class="small muted">Danh sách này hiện trong bộ lọc Tra cứu và form sửa tài sản. <b>Đổi tên bộ phận sẽ đổi đồng bộ</b> vào mọi tài sản đang thuộc bộ phận đó. Ngừng dùng = ẩn khỏi danh sách chọn, dữ liệu cũ không đổi.</p>
+        <div id="list-bophan"></div>
+        <div class="cat-add admin-only">
+          <input type="text" id="add-bophan" placeholder="Tên bộ phận mới..." autocomplete="off">
+          <button type="button" class="btn" id="btn-add-bophan"><i data-icon="plus"></i>Thêm</button>
+        </div>
+        <p id="msg-bophan" class="msg"></p>
+      </div>
+
+      <div class="card">
+        <h2 class="sec"><i data-icon="users"></i>Người kiểm kê tài sản</h2>
+        <p class="small muted">Khi xác nhận kiểm kê, người kiểm kê được chọn từ danh sách này (mặc định là họ tên tài khoản đang đăng nhập). Đổi tên ở đây không sửa lịch sử kiểm kê cũ.</p>
+        <div id="list-nguoikk"></div>
+        <div class="cat-add admin-only">
+          <input type="text" id="add-nguoikk" placeholder="Họ tên người kiểm kê mới..." autocomplete="off">
+          <button type="button" class="btn" id="btn-add-nguoikk"><i data-icon="plus"></i>Thêm</button>
+        </div>
+        <p id="msg-nguoikk" class="msg"></p>
+      </div>
+    </div>
+    <p class="small muted" id="cat-role-note"></p>
+  </div>
+</main>
+<footer class="site">Danh mục lưu trong sheet DANH_MUC của Google Sheet — thay đổi áp dụng ngay cho mọi máy.</footer>
+
+<script src="config.js"></script>
+<script src="assets/js/api.js"></script>
+<script src="assets/js/icons.js"></script>
+<script src="assets/js/common.js"></script>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var state = { bophan: [], nguoikk: [] };
+  var admin = false;
+
+  function setMsg(type, text, ok) {
+    var el = $('msg-' + type);
+    if (!el) return;
+    el.textContent = text;
+    el.className = 'msg ' + (ok ? 'ok' : 'err');
+  }
+
+  function renderList(type) {
+    var box = $('list-' + type);
+    var items = state[type] || [];
+    if (!items.length) {
+      box.innerHTML = '<p class="muted">Chưa có mục nào.</p>';
+      return;
+    }
+    box.innerHTML = '';
+    items.forEach(function (it, idx) {
+      var row = document.createElement('div');
+      row.className = 'cat-row' + (it.active ? '' : ' off');
+      var html = '<span class="cat-name">' + TS.esc(it.name) + '</span>' +
+        '<span class="badge ' + (it.active ? 'on' : 'off') + '">' + (it.active ? 'Đang dùng' : 'Ngừng dùng') + '</span>';
+      if (admin) {
+        html += '<button type="button" class="icon-btn" data-act="rename" title="Đổi tên">' + TS.icon('pencil', 17) + '</button>' +
+          '<button type="button" class="btn secondary small" data-act="toggle">' + (it.active ? 'Ngừng dùng' : 'Bật lại') + '</button>';
+      }
+      row.innerHTML = html;
+      if (admin) {
+        row.querySelector('[data-act="rename"]').addEventListener('click', function () { renameItem(type, idx); });
+        row.querySelector('[data-act="toggle"]').addEventListener('click', function () { toggleItem(type, idx); });
+      }
+      box.appendChild(row);
+    });
+  }
+
+  function render() {
+    renderList('bophan');
+    renderList('nguoikk');
+    document.querySelectorAll('.admin-only').forEach(function (el) {
+      el.style.display = admin ? '' : 'none';
+    });
+    $('cat-role-note').textContent = admin ? '' : 'Bạn đang xem danh mục ở chế độ chỉ đọc — chỉ tài khoản Admin mới thêm / đổi tên / ngừng dùng được.';
+  }
+
+  async function saveAll(type, okText) {
+    TS.loading.setMsg('Đang lưu danh mục...');
+    try {
+      var res = await TSApi.apiPost('saveCatalogs', { bophan: state.bophan, nguoikk: state.nguoikk });
+      if (!res.ok) throw new Error(res.message || res.error);
+      state.bophan = res.bophan || [];
+      state.nguoikk = res.nguoikk || [];
+      render();
+      if (type) setMsg(type, okText || 'Đã lưu danh mục.', true);
+      try { sessionStorage.removeItem('ts_meta'); } catch (e) {}
+    } catch (e) {
+      if (type) setMsg(type, 'Lỗi: ' + e.message + ' Đang tải lại danh mục từ máy chủ...', false);
+      await load();
+    }
+  }
+
+  async function load() {
+    TS.loading.setMsg('Đang tải danh mục...');
+    try {
+      var res = await TSApi.apiPost('getCatalogs', {});
+      if (!res.ok) throw new Error(res.message || res.error);
+      state.bophan = res.bophan || [];
+      state.nguoikk = res.nguoikk || [];
+      render();
+    } catch (e) {
+      $('cat-gate').innerHTML = '<div class="card gate"><div class="gate-ic">' + TS.icon('triangle-alert', 30) + '</div>' +
+        '<b>Không tải được danh mục</b><p>' + TS.esc(e.message) + '</p></div>';
+    }
+  }
+
+  function addItem(type) {
+    var input = $('add-' + type);
+    var name = input.value.trim();
+    if (!name) { setMsg(type, 'Nhập tên trước khi thêm.', false); return; }
+    var dup = state[type].some(function (c) { return c.name.toLocaleLowerCase() === name.toLocaleLowerCase(); });
+    if (dup) { setMsg(type, 'Tên này đã có trong danh mục.', false); return; }
+    state[type].push({ name: name, active: true });
+    input.value = '';
+    saveAll(type, 'Đã thêm "' + name + '".');
+  }
+
+  function toggleItem(type, idx) {
+    state[type][idx].active = !state[type][idx].active;
+    saveAll(type, 'Đã cập nhật trạng thái "' + state[type][idx].name + '".');
+  }
+
+  async function renameItem(type, idx) {
+    var oldName = state[type][idx].name;
+    var newName = window.prompt('Đổi tên "' + oldName + '" thành:', oldName);
+    if (newName == null) return;
+    newName = newName.trim();
+    if (!newName || newName === oldName) return;
+    TS.loading.setMsg('Đang đổi tên...');
+    try {
+      var res = await TSApi.apiPost('renameCatalogItem', { type: type, oldName: oldName, newName: newName });
+      if (!res.ok) throw new Error(res.message || res.error);
+      state.bophan = res.bophan || state.bophan;
+      state.nguoikk = res.nguoikk || state.nguoikk;
+      render();
+      var extra = type === 'bophan' ? ' Đã đổi đồng bộ trong ' + (res.updatedAssets || 0) + ' tài sản.' : '';
+      setMsg(type, 'Đã đổi tên thành "' + newName + '".' + extra, true);
+      try { sessionStorage.removeItem('ts_meta'); } catch (e) {}
+    } catch (e) {
+      setMsg(type, 'Lỗi: ' + e.message, false);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    var u = TS.auth.currentUser();
+    if (!u) {
+      $('cat-gate').innerHTML = '<div class="card gate"><div class="gate-ic">' + TS.icon('lock', 30) + '</div>' +
+        '<b>Danh mục cần đăng nhập</b><p>Đăng nhập để xem danh mục bộ phận sử dụng và người kiểm kê. Chỉ tài khoản Admin mới sửa được danh mục.</p>' +
+        '<div class="btn-row" style="justify-content:center"><a class="btn" href="' + TS.esc(TS.auth.loginUrl('catalogs.html')) + '">' + TS.icon('log-in', 18) + 'Đăng nhập</a></div></div>';
+      return;
+    }
+    admin = u.role === 'admin';
+    $('cat-content').style.display = '';
+    load();
+    $('btn-add-bophan').addEventListener('click', function () { addItem('bophan'); });
+    $('btn-add-nguoikk').addEventListener('click', function () { addItem('nguoikk'); });
+    $('add-bophan').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addItem('bophan'); } });
+    $('add-nguoikk').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); addItem('nguoikk'); } });
+  });
+})();
+</script>
+</body>
+</html>

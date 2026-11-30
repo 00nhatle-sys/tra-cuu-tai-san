@@ -1,14 +1,26 @@
 # Web tra cứu tài sản cố định
 
-Web tĩnh (HTML/CSS/JS thuần, không cần build) chạy trên GitHub Pages, dữ liệu lấy từ Google Sheet thông qua Apps Script Web App.
+Web tĩnh (HTML/CSS/JS thuần, không cần build) chạy trên GitHub Pages, dữ liệu lấy từ Google Sheet thông qua Apps Script Web App. Giao diện flat design, responsive (di động có thanh điều hướng dưới đáy), icon Lucide nhúng sẵn trong `assets/js/icons.js`.
+
+## Đăng nhập & phân quyền
+
+- **Chưa đăng nhập**: chỉ tra cứu và quét QR xem thông tin tài sản.
+- **User**: xác nhận kiểm kê, sửa thông tin tài sản, nhập dữ liệu từ Excel, tạo tem + đánh dấu đã in.
+- **Admin**: toàn quyền — thêm user, quản lý danh mục, lưu cấu hình hệ thống, quản lý tài khoản.
+
+Tài khoản đầu tiên (admin) được tạo trong trang Cài đặt bằng PIN quản trị (tham số `PINQuanTri` trong sheet `CAU_HINH`). Mật khẩu lưu dạng băm SHA-256 + muối trong sheet `NGUOI_DUNG`; phiên đăng nhập (sheet `_PHIEN`) có hạn 12 giờ. Quên mật khẩu admin: khôi phục bằng PIN trong trang Cài đặt. Các thao tác ghi vẫn chấp nhận PIN thay token (tương thích ngược).
 
 ## Các trang
 
-- `index.html` — Tra cứu tài sản theo tên / mã / số thẻ, lọc theo bộ phận và tình trạng.
-- `asset.html?id=<Mã tài sản>` — Chi tiết tài sản (trang đích khi quét QR trên tem). Chỉ hiện thông tin cơ bản, **không có nguyên giá**.
+- `index.html` — Tra cứu tài sản theo tên / mã / số thẻ, lọc theo bộ phận và tình trạng (trên desktop hiện dạng bảng); phía dưới có mục **nhập dữ liệu tài sản từ file Excel** vào Google Sheet (3 chế độ: thêm mới / thêm + cập nhật / thay thế toàn bộ, cần đăng nhập).
+- `asset.html?id=<Mã tài sản>` — Chi tiết tài sản (trang đích khi quét QR trên tem). Chỉ hiện thông tin cơ bản, **không có nguyên giá**. Khi đã đăng nhập: có thẻ **Kiểm kê tài sản** (chọn người kiểm kê từ danh mục, ghi Ngày kiểm kê = hôm nay vào Sheet) và form **Sửa thông tin tài sản** (không sửa được Mã tài sản và Nguyên giá). Trên di động, trang này chỉ hiện thông tin chi tiết và thẻ kiểm kê.
 - `scan.html` — Quét QR bằng camera điện thoại ngay trong web.
-- `labels.html` — Chọn tài sản, tạo và in tem A4 (2 mẫu: Lớn 95×55mm — 10 tem/trang; Vừa 63×40mm — 21 tem/trang), đánh dấu đã in về Google Sheet.
-- `settings.html` — Cấu hình URL Apps Script (lưu tại trình duyệt) và thông tin đơn vị / hiển thị công khai (lưu vào Google Sheet, cần PIN quản trị).
+- `labels.html` — Chọn tài sản, tạo và in tem A4 (2 mẫu: Lớn 95×55mm — 10 tem/trang; Vừa 63×40mm — 21 tem/trang), đánh dấu đã in về Google Sheet (cần đăng nhập).
+- `catalogs.html` — Danh mục **Bộ phận sử dụng** và **Người kiểm kê** (lưu trong sheet `DANH_MUC`): thêm mới, đổi tên (bộ phận đổi tên sẽ đổi đồng bộ vào dữ liệu tài sản), ngừng dùng. Admin sửa, user chỉ xem. Tình trạng tài sản là danh sách cố định trong code, không qua danh mục.
+- `login.html` — Đăng nhập user/pass; đăng nhập xong tự quay lại trang trước đó.
+- `settings.html` — Tài khoản của tôi (đổi mật khẩu), quản lý tài khoản (admin), tạo admin đầu tiên, khôi phục mật khẩu admin bằng PIN, cấu hình URL Apps Script (lưu tại trình duyệt) và thông tin đơn vị / hiển thị công khai (lưu vào Google Sheet, cần admin hoặc PIN).
+
+Mọi thao tác phải chờ máy chủ đều có lớp phủ loading (vòng xoay + mô tả) và nút bấm tự khoá kèm vòng xoay, tránh bấm trùng.
 
 ## Cấu hình
 
