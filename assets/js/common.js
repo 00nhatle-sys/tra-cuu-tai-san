@@ -223,7 +223,22 @@
     });
   }
 
+  /**
+   * Chưa đăng nhập -> chuyển sang trang Đăng nhập (đăng nhập xong quay lại đúng trang).
+   * Ngoại lệ: trang chi tiết tài sản (đích quét QR trên tem — xem công khai, không kiểm kê),
+   * trang Đăng nhập và trang Cài đặt (cần cho tạo admin lần đầu / khôi phục mật khẩu).
+   */
+  var PUBLIC_PAGES = { asset: true, login: true, settings: true };
+  function authGuard() {
+    var page = document.body.getAttribute('data-page') || '';
+    if (PUBLIC_PAGES[page] || currentUser()) return false;
+    var here = (location.pathname.split('/').pop() || 'index.html') + location.search;
+    location.replace('login.html?return=' + encodeURIComponent(here));
+    return true;
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    if (authGuard()) return;
     hydrateIcons();
     markActiveNav();
     applyAuthUI();
