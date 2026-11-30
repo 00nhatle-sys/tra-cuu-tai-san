@@ -295,9 +295,15 @@
     });
 
     var boardLines = $('rp-board').value.split('\n').map(function (s) { return s.trim(); }).filter(Boolean);
+    var signNames = boardLines.slice();
     while (boardLines.length < 2) boardLines.push('');
     var boardHtml = boardLines.map(function (l) {
       return '<div class="bb-board-line">' + (l ? TS.esc(l) : '&nbsp;') + '</div>';
+    }).join('');
+    // Danh sách ký tên cuối biên bản: mỗi người 1 dòng "Họ tên: ........"
+    var signRows = signNames.length ? signNames : ['', ''];
+    var signHtml = signRows.map(function (l) {
+      return '<div class="bb-sign-row">' + (l ? '<span class="nm">' + TS.esc(l) + ':</span>' : '') + '<span class="dots"></span></div>';
     }).join('');
 
     var unitName = (meta && meta.config && meta.config.TenDonVi) || '';
@@ -332,7 +338,8 @@
       (rows || '<tr><td colspan="13" class="c">Chưa chọn tài sản nào — tích chọn ở Bước 2 rồi bấm Tạo biên bản.</td></tr>') +
       '</tbody></table>' +
       '<div class="bb-sign"><p><i>Ngày ' + (dt ? dt.d : '...') + ' tháng ' + (dt ? dt.m : '....') + ' năm ' + (dt ? dt.y : '....') + '</i></p>' +
-      '<p><b>Ban kiểm kê ký xác nhận</b></p></div>';
+      '<p><b>Ban kiểm kê ký xác nhận</b></p>' +
+      '<div class="bb-sign-names">' + signHtml + '</div></div>';
 
     $('report-doc-wrap').style.display = '';
     $('btn-print').disabled = stt === 0;
