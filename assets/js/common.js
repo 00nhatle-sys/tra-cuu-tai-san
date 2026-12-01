@@ -105,8 +105,14 @@
     }
   }
 
-  /* ---------- Loading ---------- */
-  var loadCount = 0, loadTimer = null, loadShown = false, loadMsg = 'Đang xử lý...';
+  /* ---------- Loading ----------
+     Hai tầng để tránh cảm giác "trang chậm / lỗi":
+     - Overlay toàn màn hình: CHỈ cho thao tác ghi quan trọng (đăng nhập, lưu, nhập liệu...).
+       Hiện khi tác vụ kéo dài quá 800ms; đã hiện thì giữ tối thiểu 500ms mới tắt;
+       các lệnh nối nhau giữ overlay liên tục, không tắt/bật giữa chừng.
+     - Thanh tiến trình mảnh trên cùng màn hình: cho các lệnh đọc/tải dữ liệu —
+       không khoá thao tác, trang vẫn dùng bình thường trong lúc chờ. */
+  var loadCount = 0, loadTimer = null, loadShown = false, loadShownAt = 0, loadHideTimer = null, loadMsg = 'Đang xử lý...';
   function ensureLoadingEl() {
     var el = document.getElementById('ts-loading');
     if (!el) {
@@ -117,18 +123,32 @@
     }
     return el;
   }
+  var barCount = 0, barTimer = null, barTick = null, barWidth = 0;
+  function ensureBarEl() {
+    var el = document.getElementById('ts-progress');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ts-progress';
+      el.innerHTML = '<div class="bar"></div>';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
   var loading = {
     begin: function (msg) {
       if (msg) loadMsg = msg;
       loadCount++;
+      if (loadHideTimer) { clearTimeout(loadHideTimer); loadHideTimer = null; }
       if (!loadShown && !loadTimer) {
         loadTimer = setTimeout(function () {
           loadTimer = null;
+          if (loadCount === 0) return;
           loadShown = true;
+          loadShownAt = Date.now();
           var el = ensureLoadingEl();
           document.getElementById('ts-loading-txt').textContent = loadMsg;
           el.classList.add('show');
-        }, 250);
+        }, 800);
       } else if (loadShown) {
         var txt = document.getElementById('ts-loading-txt');
         if (txt) txt.textContent = loadMsg;
@@ -143,14 +163,53 @@
     },
     end: function () {
       loadCount = Math.max(0, loadCount - 1);
-      if (loadCount === 0) {
-        if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
-        if (loadShown) {
+      if (loadCount > 0) return;
+      if (loadTimer) { clearTimeout(loadTimer); loadTimer = null; }
+      if (loadShown) {
+        var wait = Math.max(0, 500 - (Date.now() - loadShownAt));
+        loadHideTimer = setTimeout(function () {
+          loadHideTimer = null;
           loadShown = false;
           var el = document.getElementById('ts-loading');
           if (el) el.classList.remove('show');
-        }
-        loadMsg = 'Đang xử lý...';
+        }, wait);
+      }
+      loadMsg = 'Đang xử lý...';
+    },
+    /* Thanh tiến trình mảnh cho lệnh đọc: hiện sau 150ms, chạy dần tới ~88%,
+       xong thì đầy 100% rồi mờ đi. Nhiều lệnh đọc cùng lúc dùng chung bộ đếm. */
+    barBegin: function () {
+      barCount++;
+      if (barCount > 1 || barTimer) return;
+      barTimer = setTimeout(function () {
+        barTimer = null;
+        if (barCount === 0) return;
+        var el = ensureBarEl();
+        var bar = el.querySelector('.bar');
+        barWidth = 12;
+        bar.style.width = barWidth + '%';
+        el.classList.add('show');
+        barTick = setInterval(function () {
+          if (barWidth < 88) {
+            barWidth += (88 - barWidth) * 0.08 + 0.3;
+            bar.style.width = barWidth + '%';
+          }
+        }, 180);
+      }, 150);
+    },
+    barEnd: function () {
+      barCount = Math.max(0, barCount - 1);
+      if (barCount > 0) return;
+      if (barTimer) { clearTimeout(barTimer); barTimer = null; }
+      if (barTick) { clearInterval(barTick); barTick = null; }
+      var el = document.getElementById('ts-progress');
+      if (el && el.classList.contains('show')) {
+        var bar = el.querySelector('.bar');
+        bar.style.width = '100%';
+        setTimeout(function () {
+          el.classList.remove('show');
+          setTimeout(function () { bar.style.width = '0%'; }, 260);
+        }, 180);
       }
     }
   };

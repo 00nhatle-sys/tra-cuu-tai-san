@@ -151,6 +151,9 @@
     var msg = $('search-msg');
     msg.textContent = ''; msg.className = 'msg';
     $('result-info').textContent = 'Đang tìm...';
+    var box = $('results');
+    var hadContent = box.innerHTML.trim() !== '';
+    box.classList.add('is-loading-dim'); // giữ kết quả cũ, mờ nhẹ trong lúc tải mới
     try {
       var res = await TSApi.apiGet('search', params());
       if (!res.ok) throw new Error(res.message || res.error || 'Lỗi không rõ');
@@ -162,10 +165,17 @@
       $('prev').disabled = res.page <= 1;
       $('next').disabled = res.page >= state.totalPages;
     } catch (e) {
-      $('result-info').textContent = '';
-      $('results').innerHTML = '';
-      $('pager').style.display = 'none';
+      if (hadContent) {
+        // Lỗi khi tải lại: giữ nguyên kết quả trước đó để trang không trống trơn
+        $('result-info').textContent = 'Không tải được dữ liệu mới — đang hiện kết quả trước đó.';
+      } else {
+        $('result-info').textContent = '';
+        box.innerHTML = '';
+        $('pager').style.display = 'none';
+      }
       msg.textContent = e.message; msg.classList.add('err');
+    } finally {
+      box.classList.remove('is-loading-dim');
     }
   }
 

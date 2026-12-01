@@ -22,18 +22,28 @@
     try { return sessionStorage.getItem('ts_token') || ''; } catch (e) { return ''; }
   }
 
-  async function request(url, options) {
-    var loading = window.TS && window.TS.loading;
-    if (loading) loading.begin();
+  // Thao tác ghi quan trọng -> overlay toàn màn hình chờ xử lý.
+  // Các lệnh đọc/tải dữ liệu -> chỉ chạy thanh tiến trình mảnh, không khoá trang.
+  var OVERLAY_ACTIONS = {
+    login: true, confirmInventory: true, updateAsset: true, markPrinted: true,
+    importData: true, saveCatalogs: true, renameCatalogItem: true, saveUser: true,
+    bootstrapAdmin: true, resetPasswordWithPin: true, changePassword: true, saveConfig: true
+  };
+
+  async function request(url, options, action) {
+    var ld = window.TS && window.TS.loading;
+    var overlay = !!OVERLAY_ACTIONS[action];
+    if (ld) { if (overlay) ld.begin(); else ld.barBegin(); }
+    function done() { if (ld) { if (overlay) ld.end(); else ld.barEnd(); } }
     var res;
     try {
       res = await fetch(url, options);
     } catch (e) {
-      if (loading) loading.end();
+      done();
       throw new Error('Không kết nối được tới máy chủ dữ liệu. Kiểm tra mạng và thử lại.');
     }
     var text = await res.text();
-    if (loading) loading.end();
+    done();
     var data;
     try {
       data = JSON.parse(text);
@@ -55,7 +65,7 @@
     if (params) Object.keys(params).forEach(function (k) {
       if (params[k] !== undefined && params[k] !== null && params[k] !== '') qs.set(k, params[k]);
     });
-    return request(apiUrl() + '?' + qs.toString(), { method: 'GET' });
+    return request(apiUrl() + '?' + qs.toString(), { method: 'GET' }, action);
   }
 
   async function apiPost(action, body) {
@@ -71,7 +81,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
-    });
+    }, action);
   }
 
   window.TSApi = { apiUrl: apiUrl, hasApi: hasApi, setApiUrl: setApiUrl, apiGet: apiGet, apiPost: apiPost };

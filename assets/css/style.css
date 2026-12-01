@@ -116,6 +116,19 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--p
   animation: ts-spin .8s linear infinite;
 }
 #ts-loading .txt { font-size: 15px; font-weight: 600; color: var(--text); }
+
+/* Thanh tiến trình mảnh cho lệnh đọc dữ liệu (không khoá thao tác) */
+#ts-progress {
+  position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 400;
+  opacity: 0; transition: opacity .25s; pointer-events: none;
+}
+#ts-progress.show { opacity: 1; }
+#ts-progress .bar {
+  height: 100%; width: 0; background: var(--primary);
+  transition: width .18s ease;
+}
+/* Vùng nội dung đang tải lại: mờ nhẹ, giữ nguyên kết quả cũ */
+.is-loading-dim { opacity: .45; pointer-events: none; transition: opacity .15s; }
 .spin {
   display: inline-block; width: 16px; height: 16px; border-radius: 50%;
   border: 2.5px solid rgba(255,255,255,.4); border-top-color: #fff;
@@ -277,7 +290,7 @@ table.tbl thead th { color: var(--muted); font-weight: 600; font-size: 13.5px; t
 @page { size: A4; margin: 0; }
 @media print {
   body { background: #fff; padding-bottom: 0 !important; }
-  header.site, nav.main-nav, .no-print, #api-warning, #ts-loading { display: none !important; }
+  header.site, nav.main-nav, .no-print, #api-warning, #ts-loading, #ts-progress { display: none !important; }
   main { max-width: none; padding: 0; margin: 0; }
   .sheet { box-shadow: none; margin: 0; page-break-after: always; }
   .sheet:last-child { page-break-after: auto; }

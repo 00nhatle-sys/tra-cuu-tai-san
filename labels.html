@@ -224,6 +224,8 @@
 
   async function doPickSearch() {
     var msg = $('pick-msg'); msg.textContent = 'Đang tìm...'; msg.className = 'msg';
+    var box = $('pick-list');
+    box.classList.add('is-loading-dim'); // giữ kết quả cũ, mờ nhẹ trong lúc tải mới
     try {
       var res = await TSApi.apiGet('search', {
         q: $('q').value.trim(), bophan: $('bophan').value,
@@ -234,6 +236,8 @@
       renderPick(res.items || []);
     } catch (e) {
       msg.textContent = e.message; msg.classList.add('err');
+    } finally {
+      box.classList.remove('is-loading-dim');
     }
   }
 

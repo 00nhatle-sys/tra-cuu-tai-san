@@ -8,7 +8,7 @@ Web tĩnh (HTML/CSS/JS thuần, không cần build) chạy trên GitHub Pages, d
 - **User**: xác nhận kiểm kê, sửa thông tin tài sản, nhập dữ liệu từ Excel, tạo tem + đánh dấu đã in.
 - **Admin**: toàn quyền — thêm user, quản lý danh mục, lưu cấu hình hệ thống, quản lý tài khoản.
 
-Mặc định chưa đăng nhập sẽ được chuyển tới trang Đăng nhập khi mở các trang Tài sản / Quét QR / Tạo tem / Danh mục / Biên bản (đăng nhập xong quay lại đúng trang). Trang Cài đặt chỉ mở cho tài khoản admin đã đăng nhập (user thường bị đưa về trang Tài sản; tab Cài đặt cũng chỉ hiện với admin). Việc tạo tài khoản admin đầu tiên và khôi phục mật khẩu admin bằng PIN thực hiện ngay tại trang Đăng nhập (cũng vẫn có trong trang Cài đặt). Riêng trang chi tiết tài sản khi quét mã QR trên tem vẫn xem công khai (chỉ xem, không kiểm kê). Tài khoản đầu tiên (admin) được tạo bằng PIN quản trị (tham số `PINQuanTri` trong sheet `CAU_HINH`). Mật khẩu lưu dạng băm SHA-256 + muối trong sheet `NGUOI_DUNG`; phiên đăng nhập (sheet `_PHIEN`) có hạn 12 giờ. Quên mật khẩu admin: khôi phục bằng PIN trong trang Cài đặt. Các thao tác ghi vẫn chấp nhận PIN thay token (tương thích ngược).
+Mặc định chưa đăng nhập sẽ được chuyển tới trang Đăng nhập khi mở các trang Tài sản / Quét QR / Tạo tem / Danh mục / Biên bản (đăng nhập xong quay lại đúng trang). Trang Cài đặt chỉ mở cho tài khoản admin đã đăng nhập (user thường bị đưa về trang Tài sản; tab Cài đặt cũng chỉ hiện với admin). Việc tạo tài khoản admin đầu tiên và khôi phục mật khẩu admin bằng PIN thực hiện ngay tại trang Đăng nhập (cũng vẫn có trong trang Cài đặt). Riêng trang chi tiết tài sản khi quét mã QR trên tem vẫn xem công khai (chỉ xem, không kiểm kê). Tài khoản đầu tiên (admin) được tạo bằng PIN quản trị (tham số `PINQuanTri` trong sheet `CAU_HINH`). Mật khẩu lưu dạng băm SHA-256 + muối trong sheet `NGUOI_DUNG`; phiên đăng nhập (sheet `_PHIEN`) có hạn 12 giờ. Quên mật khẩu admin: khôi phục bằng PIN ngay tại trang Đăng nhập. Các thao tác ghi vẫn chấp nhận PIN thay token (tương thích ngược).
 
 ## Các trang
 
@@ -21,7 +21,7 @@ Mặc định chưa đăng nhập sẽ được chuyển tới trang Đăng nh�
 - `login.html` — Đăng nhập user/pass; đăng nhập xong tự quay lại trang trước đó.
 - `settings.html` — Tài khoản của tôi (đổi mật khẩu), quản lý tài khoản (admin), tạo admin đầu tiên, khôi phục mật khẩu admin bằng PIN, cấu hình URL Apps Script (lưu tại trình duyệt) và thông tin đơn vị / hiển thị công khai (lưu vào Google Sheet, cần admin hoặc PIN).
 
-Mọi thao tác phải chờ máy chủ đều có lớp phủ loading (vòng xoay + mô tả) và nút bấm tự khoá kèm vòng xoay, tránh bấm trùng.
+Mọi thao tác phải chờ máy chủ đều có nút bấm tự khoá kèm vòng xoay, tránh bấm trùng. Hiển thị chờ gồm 2 tầng: thao tác ghi quan trọng (đăng nhập, lưu, nhập liệu...) hiện lớp phủ loading (vòng xoay + mô tả) khi phải chờ quá 800ms và giữ tối thiểu 500ms để không chớp tắt; các lệnh đọc/tải dữ liệu chỉ chạy thanh tiến trình mảnh phía trên màn hình, không khoá thao tác, và danh sách đang xem giữ nguyên kết quả cũ (mờ nhẹ) trong lúc tải dữ liệu mới. Dữ liệu cấu hình/danh mục (meta) được lưu đệm trong phiên làm việc nên chuyển trang không phải tải lại.
 
 ## Cấu hình
 
