@@ -27,7 +27,7 @@
   var OVERLAY_ACTIONS = {
     login: true, confirmInventory: true, updateAsset: true, markPrinted: true,
     importData: true, saveCatalogs: true, renameCatalogItem: true, saveUser: true,
-    bootstrapAdmin: true, resetPasswordWithPin: true, changePassword: true, saveConfig: true
+    bootstrapAdmin: true, changePassword: true, saveConfig: true
   };
 
   async function request(url, options, action) {

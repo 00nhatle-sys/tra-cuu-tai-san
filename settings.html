@@ -76,21 +76,6 @@
   </div>
 
   <div class="card">
-    <h2 class="sec"><i data-icon="key-round"></i>Khôi phục mật khẩu admin bằng PIN</h2>
-    <p class="small muted">Dành cho trường hợp quên mật khẩu tài khoản <b>admin</b>: nhập PIN quản trị (sheet CAU_HINH) để đặt mật khẩu mới. Tài khoản thường thì admin đặt lại trong mục Quản lý tài khoản.</p>
-    <label class="f" for="rc-pin">PIN quản trị</label>
-    <input type="password" id="rc-pin" autocomplete="off">
-    <label class="f" for="rc-user">Tên đăng nhập admin</label>
-    <input type="text" id="rc-user" autocomplete="off" placeholder="Ví dụ: admin">
-    <label class="f" for="rc-pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
-    <input type="password" id="rc-pass" autocomplete="new-password">
-    <div class="btn-row">
-      <button id="btn-recover" class="btn" type="button"><i data-icon="key-round"></i>Đặt lại mật khẩu</button>
-    </div>
-    <p id="rc-msg" class="msg"></p>
-  </div>
-
-  <div class="card">
     <h2 class="sec"><i data-icon="database"></i>Kết nối dữ liệu (Apps Script)</h2>
     <label class="f" for="api-url">URL Web App Apps Script (đuôi /exec)</label>
     <input type="text" id="api-url" placeholder="https://script.google.com/macros/s/AKfyc.../exec" autocomplete="off">
@@ -304,26 +289,6 @@
     }
   });
   $('btn-reset-user-form').addEventListener('click', resetUserForm);
-
-  /* ---------- Khôi phục mật khẩu admin ---------- */
-  $('btn-recover').addEventListener('click', async function () {
-    var btn = $('btn-recover');
-    TS.btnBusy(btn, true);
-    try {
-      var res = await TSApi.apiPost('resetPasswordWithPin', {
-        pin: $('rc-pin').value.trim(),
-        username: $('rc-user').value.trim(),
-        newPassword: $('rc-pass').value
-      });
-      if (!res.ok) throw new Error(res.message || res.error);
-      setMsg('rc-msg', 'Đã đặt lại mật khẩu cho tài khoản admin "' + $('rc-user').value.trim() + '". Đăng nhập lại bằng mật khẩu mới.', true);
-      $('rc-pin').value = ''; $('rc-pass').value = '';
-    } catch (e) {
-      setMsg('rc-msg', e.message, false);
-    } finally {
-      TS.btnBusy(btn, false);
-    }
-  });
 
   /* ---------- Kết nối dữ liệu ---------- */
   $('btn-save-url').addEventListener('click', function () {

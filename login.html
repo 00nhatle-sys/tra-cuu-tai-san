@@ -49,21 +49,7 @@
       </div>
       <p id="bs-msg" class="msg"></p>
     </div>
-    <div class="card" id="recover-card">
-      <h2 class="sec"><i data-icon="key-round"></i>Khôi phục mật khẩu admin bằng PIN</h2>
-      <p class="small muted">Quên mật khẩu tài khoản <b>admin</b>: nhập PIN quản trị (sheet CAU_HINH) để đặt mật khẩu mới. Tài khoản thường thì nhờ admin đặt lại trong trang Cài đặt.</p>
-      <label class="f" for="rc-pin">PIN quản trị</label>
-      <input type="password" id="rc-pin" autocomplete="off">
-      <label class="f" for="rc-user">Tên đăng nhập admin</label>
-      <input type="text" id="rc-user" autocomplete="off" placeholder="Ví dụ: admin">
-      <label class="f" for="rc-pass">Mật khẩu mới (tối thiểu 6 ký tự)</label>
-      <input type="password" id="rc-pass" autocomplete="new-password">
-      <div class="btn-row">
-        <button id="btn-recover" class="btn" type="button"><i data-icon="key-round"></i>Đặt lại mật khẩu</button>
-      </div>
-      <p id="rc-msg" class="msg"></p>
-    </div>
-    <p class="small muted" style="text-align:center">Trang Cài đặt chỉ hiển thị với tài khoản admin sau khi đăng nhập.</p>
+    <p class="small muted" style="text-align:center">Trang Cài đặt chỉ hiển thị với tài khoản admin sau khi đăng nhập.<br>Quên mật khẩu? Tài khoản thường: nhờ admin đặt lại trong trang Cài đặt. Tài khoản admin: quản trị viên xử lý trực tiếp trên Google Sheet (sheet NGUOI_DUNG).</p>
   </div>
 </main>
 <footer class="site">Web tra cứu tài sản — dữ liệu lưu trên Google Sheet.</footer>
@@ -137,12 +123,11 @@
     m.className = 'msg' + (ok ? ' ok' : ' err');
   }
 
-  /* Tạo admin đầu tiên (chỉ hiện khi hệ thống chưa có tài khoản) + khôi phục mật khẩu admin bằng PIN.
-     Hai việc này nằm ở trang Đăng nhập vì trang Cài đặt chỉ mở cho admin đã đăng nhập. */
+  /* Tạo admin đầu tiên (chỉ hiện khi hệ thống chưa có tài khoản).
+     Việc này nằm ở trang Đăng nhập vì trang Cài đặt chỉ mở cho admin đã đăng nhập. */
   async function initExtra() {
-    if (TS.auth.currentUser()) { $('recover-card').style.display = 'none'; return; }
+    if (TS.auth.currentUser()) return;
     $('btn-bootstrap').addEventListener('click', doBootstrap);
-    $('btn-recover').addEventListener('click', doRecover);
     try {
       var st = await TSApi.apiGet('authStatus');
       if (st && st.ok && st.usersExist === false) $('bootstrap-card').style.display = '';
@@ -165,25 +150,6 @@
       setTimeout(function () { location.href = returnTarget(); }, 900);
     } catch (e) {
       setMsg('bs-msg', e.message, false);
-      TS.btnBusy(btn, false);
-    }
-  }
-
-  async function doRecover() {
-    var btn = $('btn-recover');
-    TS.btnBusy(btn, true);
-    try {
-      var res = await TSApi.apiPost('resetPasswordWithPin', {
-        pin: $('rc-pin').value.trim(),
-        username: $('rc-user').value.trim(),
-        newPassword: $('rc-pass').value
-      });
-      if (!res.ok) throw new Error(res.message || res.error);
-      setMsg('rc-msg', 'Đã đặt lại mật khẩu cho tài khoản admin "' + $('rc-user').value.trim() + '". Đăng nhập bằng mật khẩu mới ở trên.', true);
-      $('rc-pin').value = ''; $('rc-pass').value = '';
-    } catch (e) {
-      setMsg('rc-msg', e.message, false);
-    } finally {
       TS.btnBusy(btn, false);
     }
   }
