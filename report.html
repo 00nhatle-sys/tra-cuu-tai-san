@@ -71,7 +71,6 @@
         <div><label class="f" for="rp-year">Năm kiểm kê (thời điểm 0h ngày 01/01)</label><input type="number" id="rp-year" min="2020" max="2100"></div>
         <div><label class="f" for="rp-date">Ngày kiểm kê</label><input type="date" id="rp-date"></div>
         <div><label class="f" for="rp-group">TSCĐ thuộc nhóm</label><input type="text" id="rp-group" placeholder="Để trống nếu không chia nhóm" autocomplete="off"></div>
-        <div><label class="f" for="rp-unit">Đơn vị tính (cột F)</label><input type="text" id="rp-unit" value="Cái" autocomplete="off"></div>
       </div>
       <label class="f" for="rp-board">Ban kiểm kê gồm (mỗi người 1 dòng — đã gợi ý từ danh mục Người kiểm kê, sửa tùy ý)</label>
       <textarea id="rp-board" rows="3" placeholder="Ông/Bà ... — Trưởng ban"></textarea>
@@ -81,7 +80,7 @@
       </div>
       <p id="report-msg" class="msg"></p>
       <p id="report-summary" class="small muted"></p>
-      <p class="small muted">Cách điền tự động: cột 1 (Theo sổ sách) = 1, cột 3 = 1; cột 4 (Theo kiểm kê) = 1 nếu tài sản đã có Ngày kiểm kê, chưa có thì 0 và cột 6 (Thiếu) = 1. Cột D và E đều lấy Tình trạng của tài sản. Cột 2 (Phát sinh sau KK) và cột 5 (Thừa) để trống để ghi tay khi cần. Bản in tự co vừa khổ A4 ngang.</p>
+      <p class="small muted">Danh sách tài sản trong biên bản chỉ điền sẵn cột A (Số thứ tự), B (Tên TSCĐ và mã), C (Số thẻ TSCĐ); các cột còn lại để trống để Ban kiểm kê ghi tay theo thực tế kiểm kê. Bản in tự co vừa khổ A4 ngang.</p>
     </section>
 
     <div id="report-doc-wrap" style="display:none">
@@ -255,7 +254,6 @@
     var chosen = items.filter(function (it) { return selected[it.ma]; });
     var year = parseInt($('rp-year').value, 10) || new Date().getFullYear();
     var dt = parseDateInput($('rp-date').value);
-    var unit = ($('rp-unit').value || '').trim() || 'Cái';
     var group = $('rp-group').value.trim();
 
     // Nhóm theo bộ phận, giữ thứ tự bộ phận như danh mục
@@ -271,25 +269,20 @@
     });
     var multi = deptList.length > 1;
 
-    var rows = '', stt = 0, counted = 0, missing = 0;
+    var rows = '', stt = 0;
     deptList.forEach(function (d) {
       if (multi) rows += '<tr class="bb-group"><td colspan="13">Bộ phận sử dụng: ' + TS.esc(d) + '</td></tr>';
       byDept[d].forEach(function (it) {
         stt++;
-        var ok = !!it.ngaykk;
-        if (ok) counted++; else missing++;
+        // Chỉ điền sẵn cột A (STT), B (Tên + Mã), C (Số thẻ); các cột còn lại để trống ghi tay
         rows += '<tr>' +
           '<td class="c">' + stt + '</td>' +
           '<td>' + TS.esc(it.ten) + '<div class="bb-ma">Mã: ' + TS.esc(it.ma) + '</div></td>' +
           '<td class="c">' + TS.esc(it.sothe) + '</td>' +
-          '<td>' + TS.esc(it.tinhtrang) + '</td>' +
-          '<td>' + TS.esc(it.tinhtrang) + '</td>' +
-          '<td class="c">' + TS.esc(unit) + '</td>' +
-          '<td class="c">1</td><td class="c"></td><td class="c">1</td>' +
-          '<td class="c">' + (ok ? '1' : '0') + '</td>' +
-          '<td class="c"></td>' +
-          '<td class="c">' + (ok ? '' : '1') + '</td>' +
-          '<td>' + TS.esc(it.ghichu) + '</td></tr>';
+          '<td></td><td></td><td></td>' +
+          '<td></td><td></td><td></td>' +
+          '<td></td><td></td><td></td>' +
+          '<td></td></tr>';
       });
     });
 
@@ -343,7 +336,7 @@
     $('report-doc-wrap').style.display = '';
     $('btn-print').disabled = stt === 0;
     $('report-summary').textContent = stt
-      ? 'Biên bản gồm ' + stt + ' tài sản đã chọn · Đã có ngày kiểm kê: ' + counted + ' · Chưa kiểm kê (Thiếu): ' + missing + '. Kiểm tra bản xem trước bên dưới rồi bấm "In biên bản" (khổ A4 ngang).'
+      ? 'Biên bản gồm ' + stt + ' tài sản đã chọn · Chỉ điền sẵn cột A, B, C — các cột còn lại để trống ghi tay. Kiểm tra bản xem trước bên dưới rồi bấm "In biên bản" (khổ A4 ngang).'
       : 'Chưa chọn tài sản nào.';
     built = true;
   }
@@ -420,7 +413,7 @@
     });
     $('btn-build').addEventListener('click', build);
     $('btn-print').addEventListener('click', function () { window.print(); });
-    ['rp-year', 'rp-date', 'rp-group', 'rp-unit', 'rp-board'].forEach(function (id) {
+    ['rp-year', 'rp-date', 'rp-group', 'rp-board'].forEach(function (id) {
       $(id).addEventListener('input', function () { if (built) renderDoc(); });
     });
 
