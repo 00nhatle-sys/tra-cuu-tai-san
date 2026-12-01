@@ -355,15 +355,12 @@ table.tbl thead th { color: var(--muted); font-weight: 600; font-size: 13.5px; t
 @media (max-width: 720px) {
   body[data-page="asset"] header.site,
   body[data-page="asset"] nav.main-nav,
-  body[data-page="asset"] footer.site,
   body[data-page="asset"] .detail-actions,
   body[data-page="asset"] #edit-box,
   body[data-page="asset"] .kk-note { display: none !important; }
   body[data-page="asset"] { padding-bottom: 0; }
   body[data-page="asset"] main { padding-top: 12px; }
 }
-footer.site { text-align: center; color: var(--muted); font-size: 13px; padding: 18px 10px 26px; }
-
 /* ===== Biên bản kiểm kê (Biểu 01/KKTT) ===== */
 input[type="date"] {
   width: 100%; padding: 10px 12px; font-size: 16px; border: 1px solid var(--border);
@@ -399,7 +396,6 @@ input[type="date"] {
 .bb-ma { font-size: 11.5px; }
 .bb-sign { width: 42%; margin: 14px 0 0 auto; text-align: center; font-size: 13.5px; }
 @media print {
-  body[data-page="report"] footer.site { display: none !important; }
   body[data-page="report"] #report-scroll { overflow: visible; }
   body[data-page="report"] #report-doc { border: none; border-radius: 0; padding: 0; min-width: 0; }
   body[data-page="report"] .bb-tbl tr { page-break-inside: avoid; }
