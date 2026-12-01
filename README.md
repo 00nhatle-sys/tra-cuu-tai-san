@@ -1,6 +1,6 @@
 # Web tra cứu tài sản cố định
 
-Web tĩnh (HTML/CSS/JS thuần, không cần build) chạy trên GitHub Pages, dữ liệu lấy từ Google Sheet thông qua Apps Script Web App. Giao diện flat design, responsive (di động có thanh điều hướng dưới đáy), icon Lucide nhúng sẵn trong `assets/js/icons.js`.
+Web tĩnh (HTML/CSS/JS thuần, không cần build) chạy trên GitHub Pages, dữ liệu lấy từ Google Sheet thông qua Apps Script Web App. Giao diện theo phong cách Materially/Material Design (bảng màu MUI, font Roboto tự host nhúng trong `assets/css/fonts.css`): trên desktop dùng sidebar trái + thanh trên màu trắng, trên di động có thanh điều hướng dưới đáy. Icon Lucide nhúng sẵn trong `assets/js/icons.js`.
 
 ## Đăng nhập & phân quyền
 
