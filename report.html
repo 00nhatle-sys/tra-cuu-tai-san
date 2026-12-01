@@ -34,14 +34,14 @@
 
   <div id="report-tool" style="display:none">
     <section class="card no-print">
-      <h2 class="sec"><i data-icon="building-2"></i>Bước 1 — Chọn bộ phận, tải danh sách</h2>
+      <h2 class="sec"><i data-icon="building-2"></i>Bước 1 — Chọn bộ phận và tìm tài sản</h2>
       <div class="dept-checks" id="rp-depts"></div>
       <div class="btn-row">
-        <button type="button" class="btn" id="btn-load"><i data-icon="refresh-cw"></i>Tải danh sách tài sản</button>
+        <button type="button" class="btn" id="btn-load"><i data-icon="search"></i>Tìm tài sản</button>
         <button type="button" class="btn secondary small" id="rp-all">Chọn tất cả bộ phận</button>
         <button type="button" class="btn secondary small" id="rp-none">Bỏ chọn bộ phận</button>
       </div>
-      <p id="load-msg" class="msg"></p>
+      <p id="load-msg" class="msg">Chọn bộ phận cần kiểm kê rồi bấm "Tìm tài sản" để tải danh sách.</p>
     </section>
 
     <section class="card no-print" id="pick-card" style="display:none">
@@ -344,7 +344,7 @@
   function build() {
     var msg = $('report-msg');
     if (!items.length) {
-      msg.textContent = 'Tải danh sách tài sản ở Bước 1 trước.';
+      msg.textContent = 'Tìm tài sản ở Bước 1 trước.';
       msg.className = 'msg err';
       return;
     }
@@ -417,7 +417,7 @@
       $(id).addEventListener('input', function () { if (built) renderDoc(); });
     });
 
-    loadList();
+    // Không tự tải danh sách khi mở trang — chỉ tải khi user bấm "Tìm tài sản" (giống trang Tạo tem)
   });
 })();
 </script>
