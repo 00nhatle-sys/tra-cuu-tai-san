@@ -33,7 +33,6 @@
 
   <div class="card" id="bootstrap-card" style="display:none">
     <h2 class="sec"><i data-icon="shield-check"></i>Tạo tài khoản admin đầu tiên</h2>
-    <p class="small muted">Hệ thống chưa có tài khoản nào. Nhập PIN quản trị (trong sheet CAU_HINH) để tạo tài khoản admin đầu tiên — từ nay đăng nhập bằng tài khoản này, PIN chỉ còn dùng để khôi phục khi quên mật khẩu.</p>
     <label class="f" for="bs-pin">PIN quản trị</label>
     <input type="password" id="bs-pin" autocomplete="off" placeholder="PIN trong sheet CAU_HINH">
     <label class="f" for="bs-user">Tên đăng nhập admin</label>
@@ -71,7 +70,6 @@
         <button type="button" class="btn secondary" id="btn-reset-user-form">Làm mới form</button>
       </div>
       <p id="user-msg" class="msg"></p>
-      <p class="small muted">Khi sửa tài khoản: để trống ô mật khẩu = giữ nguyên mật khẩu cũ. Hệ thống không cho hạ quyền / vô hiệu hoá admin cuối cùng, và không tự vô hiệu hoá chính mình.</p>
     </form>
   </div>
 
@@ -84,7 +82,6 @@
       <button id="btn-test" class="btn secondary" type="button"><i data-icon="refresh-cw"></i>Kiểm tra kết nối</button>
     </div>
     <p id="url-msg" class="msg"></p>
-    <p class="small muted">URL này cũng có thể đặt sẵn trong file <b>config.js</b> khi đưa web lên GitHub Pages để mọi máy đều dùng chung. Giá trị nhập ở đây được lưu tại trình duyệt này và được ưu tiên hơn config.js.</p>
   </div>
 
   <div class="card">
@@ -110,7 +107,6 @@
       <button id="btn-save-cfg" class="btn" type="button"><i data-icon="save"></i>Lưu cấu hình vào Google Sheet</button>
     </div>
     <p id="cfg-msg" class="msg"></p>
-    <p class="small muted">Nguyên giá luôn luôn bị ẩn khi quét QR — không có tuỳ chọn bật. Lưu cấu hình cần tài khoản admin (đăng nhập) hoặc PIN quản trị đặt trong sheet CAU_HINH (tham số PINQuanTri).</p>
   </div>
 
   </div>

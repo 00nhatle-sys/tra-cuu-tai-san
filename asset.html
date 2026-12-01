@@ -110,7 +110,6 @@
           '<button id="btn-confirm-kk" class="btn" type="button">' + TS.icon('check', 18) + (doneToday ? 'Xác nhận kiểm kê lại' : 'Xác nhận kiểm kê') + '</button>' +
         '</div>' +
         '<p id="kk-msg" class="msg">' + (note ? TS.esc(note) : '') + '</p>' +
-        '<p class="small muted kk-note">Xác nhận sẽ ghi Ngày kiểm kê là ngày hôm nay và người kiểm kê vào Google Sheet.</p>' +
       '</div>';
     document.getElementById('btn-confirm-kk').addEventListener('click', confirmKk);
   }
@@ -141,7 +140,6 @@
     box.innerHTML =
       '<div class="card">' +
         '<h2 class="sec">' + TS.icon('pencil', 20) + 'Sửa thông tin tài sản</h2>' +
-        '<p class="small muted">Sửa tên, số thẻ, bộ phận, tình trạng, năm sử dụng, ghi chú. Mã tài sản không sửa được vì đã in trên tem.</p>' +
         '<div class="btn-row"><button type="button" class="btn secondary" id="btn-open-edit">' + TS.icon('pencil', 17) + 'Mở form sửa</button></div>' +
         '<div id="edit-form-wrap"></div>' +
       '</div>';

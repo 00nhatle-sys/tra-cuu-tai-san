@@ -32,7 +32,6 @@
     <div class="settings-grid">
       <div class="card">
         <h2 class="sec"><i data-icon="building-2"></i>Bộ phận sử dụng tài sản</h2>
-        <p class="small muted">Danh sách này hiện trong bộ lọc Tra cứu và form sửa tài sản. <b>Đổi tên bộ phận sẽ đổi đồng bộ</b> vào mọi tài sản đang thuộc bộ phận đó. Ngừng dùng = ẩn khỏi danh sách chọn, dữ liệu cũ không đổi.</p>
         <div id="list-bophan"></div>
         <div class="cat-add admin-only">
           <input type="text" id="add-bophan" placeholder="Tên bộ phận mới..." autocomplete="off">
@@ -43,7 +42,6 @@
 
       <div class="card">
         <h2 class="sec"><i data-icon="users"></i>Người kiểm kê tài sản</h2>
-        <p class="small muted">Khi xác nhận kiểm kê, người kiểm kê được chọn từ danh sách này (mặc định là họ tên tài khoản đang đăng nhập). Đổi tên ở đây không sửa lịch sử kiểm kê cũ.</p>
         <div id="list-nguoikk"></div>
         <div class="cat-add admin-only">
           <input type="text" id="add-nguoikk" placeholder="Họ tên người kiểm kê mới..." autocomplete="off">
@@ -52,7 +50,6 @@
         <p id="msg-nguoikk" class="msg"></p>
       </div>
     </div>
-    <p class="small muted" id="cat-role-note"></p>
   </div>
 </main>
 
@@ -105,7 +102,6 @@
     document.querySelectorAll('.admin-only').forEach(function (el) {
       el.style.display = admin ? '' : 'none';
     });
-    $('cat-role-note').textContent = admin ? '' : 'Bạn đang xem danh mục ở chế độ chỉ đọc — chỉ tài khoản Admin mới thêm / đổi tên / ngừng dùng được.';
   }
 
   async function saveAll(type, okText) {

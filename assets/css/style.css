@@ -357,7 +357,6 @@ table.tbl thead th { color: var(--muted); font-weight: 600; font-size: 13.5px; t
   body[data-page="asset"] nav.main-nav,
   body[data-page="asset"] .detail-actions,
   body[data-page="asset"] #edit-box,
-  body[data-page="asset"] .kk-note { display: none !important; }
   body[data-page="asset"] { padding-bottom: 0; }
   body[data-page="asset"] main { padding-top: 12px; }
 }
